@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: ""
+title: Harness 渐进式迭代开发工作区
+scope:
+    - .gitignore
+    - Harness.code-workspace
+    - Documents/
+    - sql/
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,96 @@
+---
+trigger: glob
+glob: *.java
+description: Java 分层依赖规范，强制单向依赖方向 API→Service→Domain，禁止跨层调用和循环依赖。仅对 Java 文件生效。
+---
+
+# Java 分层依赖规范
+
+## 强制要求
+
+### 依赖方向（单向，禁止反向）
+
+```
+API 层（Controller）        模块：netdisk-api，包 ..controller..
+    ↓ 只能调用
+Service 层                  模块：netdisk-business，包 ..service..
+    ↓ 只能调用
+Domain 层（Entity / Mapper） 模块：netdisk-domain，包 ..entity.. / ..mapper..
+```
+
+### 各层职责与限制
+
+| 层级 | 允许依赖 | 禁止依赖 |
+|------|----------|----------|
+| API 层（Controller） | Service 层 | Domain 层（不能直接注入 Mapper 或操作 Entity 落库） |
+| Service 层 | Domain 层、Component 层 | API 层（不能引用 Controller、Form 等 Web 对象） |
+| Domain 层 | 无（最底层） | API 层、Service 层 |
+
+### 具体规则
+
+1. **API 层不能直接调用 Domain 层**：Controller 不能注入 `XxxMapper`，必须通过 Service 层中转。
+2. **Service 层不能依赖 API 层**：Service 方法参数不能出现 `HttpServletRequest`、`XxxForm`（API 层对象）等。
+3. **Domain 层不依赖任何上层**：Entity / Mapper 不能 import Service 或 Controller 包下的类。
+4. **禁止循环依赖**：A 层依赖 B 层，B 层又依赖 A 层，任何情况下都不允许。
+
+> 本规范由 `backend-test` 模块的 ArchUnit 测试（`LayerDependencyTest`）在 `mvn verify` 时强制校验，违反将导致构建失败。
+
+## 合格示例
+
+```java
+// ✅ API 层只调 Service
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;  // ✅ 注入 Service
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping("/{id}")
+    public UserEntity getUser(@PathVariable Long id) {
+        return userService.getUser(id);  // ✅ 通过 Service 访问
+    }
+}
+
+// ✅ Service 层调 Domain
+@Service
+public class UserService {
+
+    private final UserMapper userMapper;  // ✅ 注入 Mapper
+
+    public UserService(UserMapper userMapper) {
+        this.userMapper = userMapper;
+    }
+
+    public UserEntity getUser(Long userId) {
+        return userMapper.selectById(userId);  // ✅ 操作 Entity
+    }
+}
+```
+
+## 不合格示例
+
+```java
+// ❌ API 层直接调 Domain
+@RestController
+public class UserController {
+
+    private final UserMapper userMapper;  // ❌ Controller 直接注入 Mapper
+
+    public UserEntity getUser(@PathVariable Long id) {
+        return userMapper.selectById(id);  // ❌ 跨层调用，绕过 Service
+    }
+}
+
+// ❌ Service 层依赖 API 层
+@Service
+public class UserService {
+
+    public UserEntity getUser(HttpServletRequest request) {  // ❌ Service 不应依赖 Web 对象
+        ...
+    }
+}
+```

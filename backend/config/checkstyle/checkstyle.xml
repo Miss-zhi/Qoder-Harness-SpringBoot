@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!--
+  Copyright (c) 2026-07-21 Qoder. All rights reserved.
+-->
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Harness Engineering — Checkstyle 配置
+
+  每条规则的错误信息都包含三要素：问题是什么、怎么修、去哪看文档。
+  Agent 读到报错后就能自动修复，不需要额外提示。
+
+  放置位置：backend/config/checkstyle/checkstyle.xml
+  适用版本：Checkstyle 10.x（支持 Java 17）
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+
+    <!-- 文件级规则：单文件不超过 300 行 -->
+    <module name="FileLength">
+        <property name="max" value="300"/>
+        <message key="maxLen.file"
+            value="❌ 文件超过 300 行（当前 {0,number,integer} 行）。 ✅ FIX: 拆分为更小的类，将辅助逻辑移至工具类。 📖 See: .qoder/rules/code-complexity.mdc"/>
+    </module>
+
+    <module name="TreeWalker">
+
+        <!-- 禁止 System.out.println -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="System\.out\.print"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message"
+                value="❌ 禁止 System.out.println。 ✅ FIX: private static final Logger log = LoggerFactory.getLogger(X.class); 或使用 @Slf4j。 📖 See: .qoder/rules/java-api-logging.mdc"/>
+        </module>
+
+        <!-- 禁止 e.printStackTrace() -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="\.printStackTrace\(\)"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message"
+                value="❌ 禁止 e.printStackTrace()。 ✅ FIX: log.error(&quot;描述上下文&quot;, e); 📖 See: .qoder/rules/java-api-logging.mdc"/>
+        </module>
+
+        <!-- 提示 TODO/FIXME -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="//\s*(TODO|FIXME)\s"/>
+            <property name="ignoreComments" value="false"/>
+            <property name="message"
+                value="⚠️ 发现 TODO/FIXME 标记，请确认是否需要处理。 ✅ FIX: 完成待办事项或创建 issue 跟踪后移除标记。"/>
+            <property name="severity" value="warning"/>
+        </module>
+
+        <!-- 单方法不超过 50 行 -->
+        <module name="MethodLength">
+            <property name="max" value="50"/>
+            <property name="countEmpty" value="false"/>
+            <message key="maxLen.method"
+                value="❌ 方法超过 50 行（当前 {0,number,integer} 行）。 ✅ FIX: 提取子方法，每个方法只做一件事。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- 方法参数不超过 5 个 -->
+        <module name="ParameterNumber">
+            <property name="max" value="5"/>
+            <property name="ignoreOverriddenMethods" value="true"/>
+            <message key="maxParam"
+                value="❌ 方法参数超过 5 个（当前 {0,number,integer} 个）。 ✅ FIX: 将参数封装为对象（Form/Query）。 📖 See: .qoder/rules/java-service-layer.mdc"/>
+        </module>
+
+        <!-- 嵌套不超过 3 层 -->
+        <module name="NestedIfDepth">
+            <property name="max" value="3"/>
+            <message key="nested.if.depth"
+                value="❌ if 嵌套超过 3 层（当前 {0,number,integer} 层）。 ✅ FIX: 使用早返回（guard clause）减少嵌套。 📖 See: .qoder/rules/java-early-return.mdc"/>
+        </module>
+
+        <!-- 禁止未使用的 import -->
+        <module name="UnusedImports">
+            <message key="import.unused"
+                value="❌ 未使用的 import。 ✅ FIX: 删除该行 import。"/>
+        </module>
+
+        <!-- 禁止通配符 import -->
+        <module name="AvoidStarImport">
+            <message key="import.star"
+                value="❌ 禁止通配符 import（import xxx.*）。 ✅ FIX: 改为具体类的 import。"/>
+        </module>
+
+        <!-- 空 catch 块检查 -->
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="expected|ignore"/>
+            <message key="catch.block.empty"
+                value="❌ 空的 catch 块会吞掉异常。 ✅ FIX: 至少记录日志 log.error(&quot;xxx&quot;, e); 或添加注释说明为何忽略。 📖 See: .qoder/rules/java-exception.mdc"/>
+        </module>
+
+        <!-- Magic Number 检查 -->
+        <module name="MagicNumber">
+            <property name="ignoreNumbers" value="-1, 0, 1, 2"/>
+            <property name="ignoreHashCodeMethod" value="true"/>
+            <property name="ignoreAnnotation" value="true"/>
+            <message key="magic.number"
+                value="❌ 禁止魔数 {0}。 ✅ FIX: 提取为有意义的常量（private static final int MAX_RETRY = 3;）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+
+    </module>
+</module>

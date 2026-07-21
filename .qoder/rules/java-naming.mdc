@@ -1,0 +1,69 @@
+---
+trigger: glob
+glob: *.java
+description: Java 命名规范，统一类名、方法名、包名风格，禁止拼音命名。仅对 Java 文件生效。
+---
+
+# Java 命名规范
+
+## 强制要求
+
+### 各层类名约定
+
+| 层级 | 后缀 | 示例 |
+|------|------|------|
+| API 层 Controller | `XxxController` | `UserController` |
+| Service 层 | `XxxService` | `UserService` |
+| Domain 层 Mapper | `XxxMapper` | `UserMapper` |
+| Domain 层 Entity | `XxxEntity` | `UserEntity` |
+| Domain 层复杂查询结果 | `XxxDO` | `UserRoleDO` |
+| Form 表单对象 | `XxxForm` | `UserCreateForm` |
+| 查询参数对象 | `XxxQuery` | `UserQuery` |
+
+> 注：本项目 Entity 一律以 `Entity` 结尾并继承 `BaseEntity`，详见 `java-domain-layer` 规范。
+
+### 方法命名
+
+- 查询单条：`getXxx` / `findXxx`
+- 查询列表：`listXxx`
+- 新增：`createXxx` / `addXxx`
+- 修改：`updateXxx`
+- 删除：`deleteXxx` / `removeXxx`
+- 判断型：`isXxx` / `hasXxx`
+
+### 包名与变量
+
+1. **包名全小写**，使用点号分隔，如 `com.disk.business.service`，禁止驼峰或下划线。
+2. **禁止拼音命名**，所有类名、方法名、变量名必须使用英文，如不能用 `dingdan` 代替 `order`。
+3. **常量全大写**，单词间用下划线分隔，如 `MAX_RETRY_COUNT`。
+4. **成员变量 / 局部变量** 使用小驼峰，如 `orderStatus`。
+
+## 合格示例
+
+```java
+package com.disk.business.service;
+
+public class UserService {
+
+    private static final int MAX_RETRY_COUNT = 3;
+
+    public UserEntity getUser(Long userId) { ... }
+
+    public List<UserEntity> listUsers(UserQuery query) { ... }
+
+    public void createUser(String username) { ... }
+}
+```
+
+## 不合格示例
+
+```java
+package com.disk.business.Service;   // ❌ 包名含大写
+
+public class dingdanService {         // ❌ 拼音命名
+
+    public static final int maxRetry = 3;  // ❌ 常量未全大写
+
+    public UserEntity getDingDan(Long id) { ... }  // ❌ 拼音方法名
+}
+```

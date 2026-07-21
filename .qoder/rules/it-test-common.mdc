@@ -1,0 +1,161 @@
+---
+trigger: model_decision
+description: 集成测试（IT）通用合规校验规则，适用于 business-test 和 backend-test 模块。覆盖目录结构、setup.sql、verify.sql 的格式校验，以及 Entity INSERT 模板、外键依赖顺序等公共规则。
+---
+
+# 集成测试通用合规校验
+
+## 目录结构校验
+
+三层目录结构必须完全匹配以下规范：
+
+```
+{module}/src/test/resources/testcases/
+├── service/                    ← 接口类型（service / api 二选一）
+│   ├── {service-name}/         ← 服务名（小写中划线）
+│   │   ├── clean.sql           ← 清理脚本（幂等，按外键顺序）
+│   │   ├── {method}_{scenario}/  ← 方法名_场景
+│   │   │   ├── setup.sql       ← 数据准备
+│   │   │   └── verify.sql      ← 数据验证
+│   │   └── ...
+│   ├── {service-name}/
+│   └── ...
+└── api/                        ← API 层
+    └── ...（同上结构）
+```
+
+| 检查项 | 规则 | 错误示例 |
+|--------|------|---------|
+| 接口类型 | 必须是 `service` 或 `api` | `services/`, `api-layer/` ❌ |
+| 服务名 | 小写中划线 | `roleService/`, `Role/` ❌ |
+| 方法目录 | `{驼峰方法}_{场景描述}` | `listall_withdata/`, `ListAll_WithData/` ❌ |
+| 场景不需要数据的 | 目录可不存在 | 无需 setup.sql/verify.sql |
+
+## setup.sql 校验
+
+```sql
+-- Copyright (c) 2020-06-29 Qoder. All rights reserved.
+-- {场景说明}
+DELETE FROM {child_table} WHERE create_by = 'test';
+DELETE FROM {table} WHERE create_by = 'test';
+
+INSERT INTO {table} (id, {business_fields}, create_by, update_by, created_at, updated_at)
+VALUES (99001, {test_values}, 'test', 'test', 1720000000000, 1720000000000);
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| ✅ 版权注释 | 文件第一行含 `Copyright (c) 2020-06-29 Qoder` | 追加版权注释 |
+| ✅ 幂等性 | 先 DELETE 后 INSERT，按外键顺序从子表到父表 | 添加 DELETE 语句 |
+| ✅ 测试标识 | DELETE 条件为 `WHERE create_by = 'test'` | 修改条件 |
+| ✅ ID 范围 | 所有测试数据 ID >= 99000 | 修改 ID |
+| ✅ 审计字段 | INSERT 包含 `create_by, update_by, created_at, updated_at` | 补充审计字段 |
+| ✅ 审计值 | `create_by = 'test', update_by = 'test'` | 修正为 'test' |
+| ✅ 时间戳 | `created_at, updated_at` 使用固定值（如 `1720000000000`） | 替换 NOW() 为固定值 |
+| ❌ 禁止 | `NOW()`, `CURRENT_TIMESTAMP`, `UUID()` 等动态函数 | 替换为固定值 |
+
+### 外键删除顺序
+
+清理（DELETE）必须按此顺序，从子表到父表：
+
+```
+memory_message → memory_session → memory_item → user → role
+```
+
+### 各 Entity INSERT 模板
+
+**role：**
+```sql
+INSERT INTO role (id, name, description, create_by, update_by, created_at, updated_at)
+VALUES (99001, 'test-{method}', 'Test {method}', 'test', 'test', 1720000000000, 1720000000000);
+```
+
+**user：**（需要前置 role 数据）
+```sql
+INSERT INTO user (id, username, email, avatar, role_id, create_by, update_by, created_at, updated_at)
+VALUES (99001, 'testuser', 'test@test.com', 'https://avatar.test.com/test.png', 99001, 'test', 'test', 1720000000000, 1720000000000);
+```
+
+**memory_item：**（独立表）
+```sql
+INSERT INTO memory_item (id, title, content, tags, create_by, update_by, created_at, updated_at)
+VALUES (99001, 'test-{method}', 'test content', 'tag1,tag2', 'test', 'test', 1720000000000, 1720000000000);
+```
+
+**memory_session：**（需要前置 role + user 数据）
+```sql
+INSERT INTO memory_session (id, user_id, title, status, create_by, update_by, created_at, updated_at)
+VALUES (99001, 99001, 'test-{method}', 'ACTIVE', 'test', 'test', 1720000000000, 1720000000000);
+```
+
+**memory_message：**（需要前置 role + user + memory_session 数据）
+```sql
+INSERT INTO memory_message (id, session_id, role, content, sequence_no, create_by, update_by, created_at, updated_at)
+VALUES (99001, 99001, 'user', 'test message', 1, 'test', 'test', 1720000000000, 1720000000000);
+```
+
+**skill：**（独立表）
+```sql
+INSERT INTO skill (id, name, description, category, content, create_by, update_by, created_at, updated_at)
+VALUES (99001, 'test-{method}', 'Test {method}', 'general', 'test content', 'test', 'test', 1720000000000, 1720000000000);
+```
+
+## verify.sql 校验
+
+```sql
+SELECT '{检查点名称}' AS check_point, {字段或表达式} AS actual, '{期望值}' AS expected
+FROM {table} WHERE id = 99001;
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| ✅ 三列格式 | 每个 SELECT 必须返回 `check_point` / `actual` / `expected` | 补充缺失列 |
+| ✅ COUNT 处理 | `CAST(COUNT(*) AS CHAR)` | 补充 CAST 转换 |
+| ✅ 检查点名称 | 中文描述，能定位失败点 | 补充有意义的名称 |
+| ✅ 过滤条件 | 使用 `WHERE id = 99001`、`WHERE create_by = 'test'` 或 `WHERE {业务字段} = '{期望值}'` | 修正过滤条件 |
+| ✅ 版权注释 | 文件第一行含版权 | 追加版权 |
+
+## IT 类校验（通用）
+
+### 方法命名
+
+```
+{方法}_{场景}_should{期望}
+```
+
+| 通过 | 不通过 |
+|------|--------|
+| `listAll_withData_shouldReturnAll` | `listAll_with_data` ❌（缺 should） |
+| `getById_nonExisting_shouldReturnNull` | `testGetById` ❌（不符命名规范） |
+| `create_valid_shouldInsertAndReturnEntity` | `createValidTest` ❌ |
+
+### 禁止行为
+
+| 禁止项 | 原因 | 替代方案 |
+|--------|------|---------|
+| ❌ `@Transactional` / `@Rollback` | 数据由 SQL 文件管理 | 用 `@BeforeEach` 自动清理 |
+| ❌ `@TestMethodOrder` | 测试必须独立可重复执行 | 每个 `@Test` 独立准备数据 |
+| ❌ 测试类 `@SpringBootTest` 注解 | 基类已提供 | 仅继承基类 |
+| ❌ 测试数据直接通过 Mapper 插入 | 必须使用 setup.sql | 使用 `runSetup()` |
+
+## verify.sql 验证清单
+
+生成或修改 verify.sql 后，逐项检查：
+
+- [ ] 第一行是版权注释
+- [ ] 每个 SELECT 有 `check_point` / `actual` / `expected` 三列
+- [ ] COUNT 字段使用了 `CAST(... AS CHAR)`
+- [ ] 过滤条件使用了测试 ID（`99001`）、`create_by = 'test'` 或关键业务字段（如 `name = 'admin'`）
+- [ ] 期望值写的是字符串字面量，不是表达式
+- [ ] 验证了关键业务字段（name/status/title/role 等），不验证 id/时间戳/审计字段
+
+## setup.sql 验证清单
+
+- [ ] 第一行是版权注释
+- [ ] 先 DELETE 后 INSERT
+- [ ] DELETE 条件 = `WHERE create_by = 'test'`
+- [ ] DELETE 按外键顺序（子表→父表）
+- [ ] INSERT 只包含关键业务字段
+- [ ] ID >= 99000
+- [ ] `create_by = 'test'`, `update_by = 'test'`
+- [ ] `created_at`, `updated_at` 是固定值（非 `NOW()`）

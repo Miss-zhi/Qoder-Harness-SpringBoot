@@ -1,0 +1,23 @@
+---
+trigger: model_decision
+description: API 层集成测试（IT）专属校验规则。涉及 backend-test 模块的 IT 测试类编写，校验包名、基类、HTTP 断言和 JSON 响应断言规范是否符合项目要求。
+---
+
+# API IT 专属校验
+
+## IT 类结构
+
+| 检查项 | API IT |
+|--------|--------|
+| 包名 | `com.harness.backend.test` |
+| 基类 | `extends AbstractApiIT` |
+| 模块 | `backend-test` |
+| 注解 | 无额外注解 |
+
+## API IT 方法签名规范
+
+| 场景类型 | HTTP 断言 | 响应断言 |
+|---------|----------|---------|
+| 正常流程 | `assertEquals(200, statusCode)` | `root.get("code").asInt()` = 200, `root.get("data")` 非空 |
+| 不存在 | `assertEquals(200, statusCode)` | `assertNull(root.get("data"))` |
+| 参数校验 | `is4xxClientError()` | `root.get("code")` = 400/500 |

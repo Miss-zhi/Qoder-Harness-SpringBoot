@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2026-07-21 Qoder. All rights reserved.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent><groupId>com.scaffold</groupId><artifactId>scaffold-backend</artifactId><version>1.0.0</version></parent>
+    <artifactId>scaffold-framework</artifactId>
+    <packaging>jar</packaging>
+    <name>脚手架模板 Framework</name>
+    <description>基础工具类库，所有工程依赖的公共基础设施</description>
+    <dependencies><!-- 无外部依赖，纯 JDK 工具类 --></dependencies>
+</project>

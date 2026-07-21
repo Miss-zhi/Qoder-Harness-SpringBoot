@@ -1,0 +1,64 @@
+# Copyright (c) 2026-07-21 Qoder. All rights reserved.
+# Harness Engineering — CI 质量门
+#
+# backend-quality：Checkstyle + ArchUnit + JaCoCo（报告模式）
+# frontend-check ：TypeScript 类型检查 + 构建
+#
+# 放置位置：.github/workflows/ci.yml
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # 一条命令跑全部检查：compile -> test（含 ArchUnit 分层/质量测试）
+      # -> checkstyle（绑定 verify）-> jacoco 覆盖率报告
+      - name: Build & Verify
+        run: mvn -B clean verify
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report
+          path: backend/**/target/site/jacoco/
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: Frontend Build
+        run: npm run build

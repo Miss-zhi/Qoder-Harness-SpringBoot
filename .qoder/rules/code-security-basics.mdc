@@ -1,0 +1,66 @@
+---
+trigger: always_on
+description: 代码安全基础规范，禁止硬编码敏感信息、禁止 SQL 拼接、禁止日志输出敏感信息、数据库连接使用环境变量或配置中心。所有代码文件始终生效。
+---
+
+# 代码安全基础规范
+
+## 强制要求
+
+### 1. 禁止硬编码敏感信息
+
+1. **禁止在代码中硬编码密码、密钥、Token、API Key** 等敏感信息。
+2. 敏感配置必须通过**环境变量**或**配置中心**（如 Nacos、Apollo）读取。
+3. 配置文件中的敏感字段必须使用占位符，如 `${DB_PASSWORD}`，禁止写明文。
+4. 测试代码中同样禁止硬编码，应使用测试专用配置或 Mock。
+
+### 2. 禁止拼接 SQL
+
+1. **禁止使用字符串拼接构造 SQL**，如 `"SELECT * FROM user WHERE id = " + userId`。
+2. 必须使用**参数化查询**（MyBatis `#{}` 占位符）。
+3. 禁止使用 MyBatis 的 `${}` 进行用户输入拼接（`${}` 仅允许用于动态表名 / 列名，且必须白名单校验）。
+
+### 3. 禁止在日志中输出敏感信息
+
+1. **禁止在日志中打印密码、Token、身份证号、手机号、银行卡号**等敏感信息。
+2. 请求日志中如需记录请求体，必须对敏感字段做**脱敏处理**（如 `password=***`）。
+3. 异常堆栈中若包含敏感信息，必须在日志输出前过滤。
+4. 调试日志（`DEBUG` 级别）同样受此约束，不能因"只是调试"而放松。
+
+### 4. 数据库连接使用环境变量或配置中心
+
+1. 数据库 URL、用户名、密码**必须从环境变量或配置中心读取**，禁止写死在代码或配置文件中。
+2. 本地开发环境可使用本地配置文件，但该文件**必须加入 `.gitignore`**。
+3. 生产环境禁止使用本地配置文件存储数据库凭据，必须使用配置中心或密钥管理服务。
+
+> 本规范中"禁止硬编码密钥"由 `backend-test` 的 ArchUnit 测试（`CodeQualityTest`）在 `mvn verify` 时强制校验。
+
+## 合格示例
+
+```java
+// ✅ 参数化查询，安全
+@Select("SELECT * FROM user WHERE id = #{userId}")
+UserEntity selectById(@Param("userId") Long userId);
+
+// ✅ 敏感配置从环境变量读取
+@Value("${db.password}")
+private String dbPassword;
+
+// ✅ 日志脱敏
+log.info("用户登录: username={}, password=***", username);
+```
+
+## 不合格示例
+
+```java
+// ❌ SQL 拼接，存在注入风险
+@Select("SELECT * FROM user WHERE id = " + userId)
+UserEntity selectById(Long userId);
+
+// ❌ 硬编码密码
+private static final String DB_PASSWORD = "my_secret_123";
+private static final String API_KEY = "sk-abc123def456";
+
+// ❌ 日志输出敏感信息
+log.info("数据库连接: url={}, user={}, password={}", url, user, password);
+```

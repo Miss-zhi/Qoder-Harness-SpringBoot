@@ -1,0 +1,14 @@
+# Dependencies
+web/node_modules/
+
+# Build output
+**/target/
+web/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,41 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+branch: master
+nodes_managed: true
+exported_at: "2026-07-16T08:38:50Z"
+modules:
+    "":
+        dir_name: Harness 渐进式迭代开发工作区
+        title: Harness 渐进式迭代开发工作区
+        scope:
+            - .gitignore
+            - Harness.code-workspace
+            - Documents/
+            - sql/
+        source_files: []
+        children:
+            - backend
+            - web
+        depends_on: []
+        related_to: []
+    backend:
+        dir_name: Harness 后端多模块聚合工程
+        title: Harness 后端多模块聚合工程
+        scope:
+            - backend/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: web
+    web:
+        dir_name: Harness Web 管理后台
+        title: Harness Web 管理后台
+        scope:
+            - web/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: backend

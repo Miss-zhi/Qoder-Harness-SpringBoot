@@ -1,0 +1,108 @@
+---
+trigger: model_decision
+description: Domain 层开发规范，涉及 Entity 命名、BaseEntity、分页对象、DO 复杂查询、Mapper 编写时激活
+---
+
+# Domain 层规范
+
+## 包结构
+
+```
+com.harness.domain
+├── common/          # 公共基础类（BaseEntity、PageQuery、PageResult）
+├── entity/          # 数据实体（与数据库表一一对应）
+├── mapper/          # MyBatis Mapper 接口（标准 CRUD）
+└── extra/           # 复杂查询（多表关联、聚合统计等）
+    ├── mapper/      # 复杂查询 Mapper
+    └── DO/          # 查询结果对象（Data Object）
+```
+
+## Entity 命名
+
+- 所有 Entity 必须以 **`Entity`** 结尾
+- Entity 与数据库表一一对应，放在 `entity` 包
+- Entity 必须继承 `BaseEntity`
+
+| 数据库表 | Entity 类名 |
+|----------|-------------|
+| user | `UserEntity` |
+| role | `RoleEntity` |
+| memory_item | `MemoryItemEntity` |
+
+## BaseEntity
+
+- 定义在 `com.harness.domain.common.BaseEntity`
+- 包含 `id`、`createdAt`、`updatedAt`、`createBy`、`updateBy` 五个公共字段
+- 所有 Entity 必须继承 BaseEntity，禁止重复定义这五个字段
+
+```java
+public abstract class BaseEntity {
+    private Long id;
+    private Long createdAt;
+    private Long updatedAt;
+    private String createBy;
+    private String updateBy;
+    // getter / setter
+}
+```
+
+## 分页对象
+
+- 定义在 `com.harness.domain.common` 包
+- `PageQuery`：分页请求参数（pageNo、pageSize）
+- `PageResult<T>`：分页返回结果（list、total、pageNo、pageSize）
+
+## 复杂查询（extra 包）
+
+- 复杂查询（多表关联、聚合统计、报表等）放在 `extra` 包
+- 查询结果对象以 **`DO`** 结尾（Data Object），放在 `extra.DO` 包
+- 复杂查询 Mapper 放在 `extra.mapper` 包
+- DO **不继承 BaseEntity**，字段按查询需要自由组合
+
+### JOIN 查询命名规则
+
+当查询涉及 A、B 两张表关联时：
+
+| 维度 | 规则 | 示例（User + Role） |
+|------|------|------|
+| DO 类名 | A + B + `DO` | `UserRoleDO` |
+| Mapper 接口 | A + B + `Mapper` | `UserRoleMapper` |
+| DO 包路径 | `domain.extra.DO` | `com.harness.domain.extra.DO.UserRoleDO` |
+| Mapper 包路径 | `domain.extra.mapper` | `com.harness.domain.extra.mapper.UserRoleMapper` |
+
+```java
+// ✅ DO：多表 JOIN 的扁平结果，不继承 BaseEntity
+public class UserRoleDO {
+    private Long userId;
+    private String username;
+    private Long roleId;
+    private String roleName;
+}
+
+// ✅ Mapper：JOIN SQL 放在 extra.mapper
+@Mapper
+public interface UserRoleMapper {
+    @Select("SELECT u.id AS userId, u.username, r.id AS roleId, r.name AS roleName " +
+            "FROM user u LEFT JOIN role r ON u.role_id = r.id")
+    List<UserRoleDO> findAll();
+}
+
+// ❌ 错误：不应在 extra 中定义 Entity
+```
+
+## Mapper 规范
+
+- 标准 CRUD Mapper 放在 `mapper` 包
+- 使用 MyBatis 注解方式（`@Select` / `@Insert` / `@Update` / `@Delete`）
+- Mapper 接口命名：`{Entity名去掉Entity后缀}Mapper`
+  - 例：`UserEntity` → `UserMapper`
+  - 例：`MemoryItemEntity` → `MemoryItemMapper`
+
+## 禁止行为
+
+- ❌ 禁止 Entity 不以 `Entity` 结尾
+- ❌ 禁止在 Entity 中重复定义 id / createdAt / updatedAt / createBy / updateBy（必须继承 BaseEntity）
+- ❌ 禁止在 entity 包放置非数据库映射的类
+- ❌ 禁止在 extra 包定义 Entity
+- ❌ 禁止复杂查询结果对象不以 `DO` 结尾
+- ❌ 禁止 Domain 层引用 api 层或 business 层的任何类

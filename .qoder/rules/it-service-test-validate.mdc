@@ -1,0 +1,145 @@
+---
+trigger: model_decision
+description: Service 层集成测试（IT）专属校验规则。涉及 business-test 模块的 IT 测试类编写，校验包名、基类、方法签名规范是否符合项目要求。
+---
+
+# Service IT 专属校验
+
+## IT 类结构校验
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| 包名 | `com.harness.business.test` | 修正包声明 |
+| 基类 | `extends AbstractBusinessIT` | 补充继承 |
+| 模块 | 文件在 `backend/business-test/` 下 | 移动到正确目录 |
+| 注解 | 无 `@Transactional` / `@Rollback` / `@TestMethodOrder` / `@SpringBootTest` | 移除禁止注解 |
+| 版权注释 | 文件第一行含 `Copyright (c) 2020-06-29 Qoder` | 追加版权注释 |
+
+## 方法签名校验
+
+### 命名格式
+
+```
+{方法}_{场景}_should{期望}
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| 方法名首字母 | 小写开头 | 修正为首字母小写 |
+| 分隔符 | 使用下划线 `_` 而非中划线或驼峰 | 修正分隔符 |
+| 应含 `_should` | `_should{期望}` 作为最后一段 | 补充 `_should` 段 |
+| 场景描述 | 用有业务含义的词汇（如 `existing`、`nonExisting`、`valid`） | 替换无意义描述 |
+
+### 方法体结构校验
+
+**正常流程**的测试方法必须严格遵循四步结构：
+
+```java
+@Test
+void {method}_{scenario}_should{Expect}() {
+    runSetup("service/{name}/{method}_{scenario}"); // 1. 数据准备（必须第一行）
+    类型 result = service.方法(参数);                 // 2. 调用 Service
+    assert*                                          // 3. Java 断言（不可省略）
+    runVerify("service/{name}/{method}_{scenario}"); // 4. 数据库验证（必须最后）
+}
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| `runSetup` 位置 | 方法体内第一行可执行语句 | 调整到方法体最前 |
+| `runVerify` 位置 | 方法体内最后一行可执行语句 | 调整到方法体最后 |
+| 存在 `assert*` 调用 | 正常流程方法包含 `assertTrue/False/Equals/NotNull` 等 | 补充 Java 断言 |
+| `runSetup` 与 `runVerify` 路径一致 | 两者参数值相同 | 统一路径参数 |
+
+**异常流程**的测试方法必须使用 `assertThrows`：
+
+```java
+@Test
+void {method}_nonExisting_shouldThrowException() {
+    assertThrows(IllegalArgumentException.class,
+        () -> service.方法(99999L, ...));
+}
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| 异常类型 | `IllegalArgumentException` | 确认 Service 方法实际抛出的异常类型 |
+| 非存在 ID | 使用 `99999L` | 修正为 99999 |
+| 不包含 runSetup/runVerify | 异常流程无 setup/verify 调用 | 移除 setup/verify |
+
+**边界情况**的测试方法：
+
+```java
+@Test
+void listAll_noData_shouldReturnEmptyList() {
+    类型 result = service.方法();
+    assertTrue(result.isEmpty());
+}
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| 不含 runSetup | 边界情况无需 setup | 移除 setup 调用 |
+| 不含 runVerify | 边界情况无需 verify | 移除 verify 调用 |
+| Java 断言覆盖 | 至少有一个 assert | 补充断言 |
+
+## 字段命名校验
+
+```java
+@Autowired
+private RoleService roleService;                 // service 字段 = 首字母小写
+@Autowired
+private MemorySessionService sessionService;     // 允许自定义变量名
+```
+
+| 检查项 | 通过条件 | 不通过处理 |
+|--------|---------|-----------|
+| 字段名 | 首字母小写的 camelCase（首字母小写驼峰），或业务含义的缩写 | 修正字段名 |
+| Service 类型 | 使用接口/实现类的原始类型 | 修正类型引用的准确性 |
+
+## 场景路径格式校验
+
+`runSetup` 和 `runVerify` 中的路径参数必须符合：
+
+```
+service/{name}/{method}_{scenario}
+```
+
+| 段 | 规则 | 通过示例 | 不通过示例 |
+|----|------|---------|-----------|
+| 接口类型 | 固定 `service` | `service` | `services` ❌ |
+| 服务名 | kebab-case（小写中划线） | `role-service` | `role` ❌、`RoleService` ❌ |
+| 方法_场景 | `{驼峰方法}_{场景描述}` | `listAll_withData` | `listall_withdata` ❌、`ListAll_WithData` ❌ |
+
+## 覆盖度校验
+
+| Service 方法 | 至少需要场景 |
+|-------------|------------|
+| `listAll()` / `findAll()` | `_withData` + `_noData` |
+| `getById(Long)` | `_existing` + `_nonExisting` |
+| `create(...)` | `_valid` |
+| `update(Long, ...)` | `_existing` + `_nonExisting` |
+| `delete(Long)` | `_existing` |
+| 自定义业务方法 | 正常流程 + 错误流程（若有异常路径） |
+
+## import 校验
+
+| 导入 | 是否必需 | 说明 |
+|------|:--------:|------|
+| `org.junit.jupiter.api.Test` | ✅ | 每个测试方法都需要 |
+| `org.springframework.beans.factory.annotation.Autowired` | ✅ | 注入 Service |
+| `static org.junit.jupiter.api.Assertions.*` | ✅ | assert* 方法 |
+| `java.util.List` | ✅ | 当返回集合类型时 |
+
+禁止使用：`org.mockito.*`（IT 层不允许 Mock）
+
+## 禁止行为
+
+| 禁止项 | 原因 | 替代方案 |
+|--------|------|---------|
+| ❌ `@Transactional` / `@Rollback` | 数据由 SQL 文件管理 | 继承 AbstractBusinessIT，自动 `@BeforeEach` 清理 |
+| ❌ `@TestMethodOrder` | 测试必须独立可重复执行 | 每个 `@Test` 方法独立准备数据 |
+| ❌ 测试类 `@SpringBootTest` 注解 | 基类已提供 | 仅继承基类 |
+| ❌ 测试数据直接通过 Mapper 插入 | 必须使用 setup.sql | 使用 `runSetup()` |
+| ❌ `org.mockito.*` 导入 | IT 集成测试不 Mock | 使用真实数据库 |
+| ❌ 测试间共享可变状态 | 测试必须隔离 | 每个方法独立数据 |

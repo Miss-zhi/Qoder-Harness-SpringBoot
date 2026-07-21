@@ -1,0 +1,94 @@
+---
+trigger: model_decision
+description: 组件层开发规范，涉及组件目录结构、依赖规则、命名规范、可见性控制时激活
+---
+
+# 组件层规范
+
+component-* 模块是独立的业务组件，每个组件封装一个完整的业务领域。
+
+## 目录结构
+
+```
+backend/component-{name}/
+├── pom.xml
+└── src/main/java/com/harness/component/{name}/
+    ├── interfaces/                  # public 接口层
+    │   ├── {Name}Service.java       # 服务接口（public）
+    │   └── dto/                     # 数据传输对象
+    │       └── {Name}DTO.java       # DTO（public）
+    └── implementations/             # 实现层
+        └── {Name}ServiceImpl.java   # 服务实现（package-private）
+```
+
+## 依赖规则
+
+组件**允许依赖**：
+
+| 依赖目标 | 说明 |
+|----------|------|
+| `domain` | Entity / Mapper / DO（数据访问） |
+| `framework` | 基础工具类（自动继承） |
+| 其他组件的 `interfaces` 层 | 跨组件调用（单向，禁止循环） |
+| 自身 `interfaces` 层 | 内部接口引用 |
+
+组件**禁止依赖**：
+
+| 禁止目标 | 说明 |
+|----------|------|
+| `api` 层 | 禁止反向依赖 Controller |
+| `business` 层 | 禁止反向依赖 Service |
+| 其他组件的 `implementations` 层 | 只允许通过 interfaces 访问 |
+
+## 可见性规则
+
+- `interfaces` 层：所有类和接口必须是 **public**
+- `implementations` 层：实现类必须是 **package-private**（不加 public 修饰符）
+- 外部只能通过 `interfaces` 层访问组件，禁止直接引用 `implementations`
+
+## 组件间依赖
+
+- 组件间仅允许**单向依赖**，禁止循环引用
+- 依赖其他组件时，仅允许依赖其 **interfaces** 目录下的类
+- 禁止直接依赖其他组件的 **implementations** 目录
+
+## 命名规范
+
+| 维度 | 规则 | 示例 |
+|------|------|------|
+| 模块目录 | `component-{name}`（小写 + 中划线） | `component-memory` |
+| Maven artifactId | `harness-component-{name}` | `harness-component-memory` |
+| 包名 | `com.harness.component.{name}` | `com.harness.component.memory` |
+| 服务接口 | `{Name}Service` | `MemoryService` |
+| 服务实现 | `{Name}ServiceImpl` | `MemoryServiceImpl` |
+| DTO | `{Name}DTO` | `MemorySessionDTO` |
+
+## pom.xml 模板
+
+```xml
+<parent>
+    <groupId>com.harness</groupId>
+    <artifactId>harness-backend</artifactId>
+    <version>1.0.0</version>
+</parent>
+
+<artifactId>harness-component-{name}</artifactId>
+<packaging>jar</packaging>
+<name>Harness Component {Name}</name>
+
+<dependencies>
+    <dependency>
+        <groupId>com.harness</groupId>
+        <artifactId>harness-domain</artifactId>
+    </dependency>
+</dependencies>
+```
+
+## 禁止行为
+
+- ❌ 禁止 Controller 直接调用组件 implementations
+- ❌ 禁止组件依赖 api 层或 business 层
+- ❌ 禁止组件间循环依赖
+- ❌ 禁止直接引用其他组件的 implementations 包
+- ❌ 禁止组件间直接 new 实现类，必须通过接口注入
+- ❌ 禁止 implementations 层类声明为 public
