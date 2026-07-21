@@ -208,7 +208,7 @@ qoder-harness-scaffold/            # 克隆后的仓库根目录（本地目录�
 
 - **Harness 组件化演示工程（工程基因来源）**：[https://gitee.com/Y56223547/harness](https://gitee.com/Y56223547/harness)
 - **新人开发指南**：[`Harness-Engineering-新人开发指南.md`](./Harness-Engineering-新人开发指南.md)，含 Phase 0~7 全流程与两层约束体系详解
-- **脚手架智能体使用说明**：[`.qoder/agents/scaffold-agent/20260721-102604-脚手架智能体使用说明.md`](./.qoder/agents/scaffold-agent/20260721-102604-脚手架智能体使用说明.md)，含 `scaffold-agent` 参数、物化机制与在 harness-master 基线上的增量
+- **脚手架智能体使用说明**：[`脚手架智能体使用说明.md`](./.qoder/agents/scaffold-agent/脚手架智能体使用说明.md)，含 `scaffold-agent` 参数、物化机制与在 harness-master 基线上的增量
 - **Qoder 从入门到精通**：[https://qoder.jibao168.com/](https://qoder.jibao168.com/)
 - **Agent 从入门到精通**：[https://agent.jibao168.com/](https://agent.jibao168.com/)
 
