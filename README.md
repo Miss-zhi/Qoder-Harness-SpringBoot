@@ -4,6 +4,8 @@
 
 # Scaffold 全栈工程模板
 
+> 仓库 `qoder-harness-scaffold` · 基于 Qoder + Harness 驾驭工程的 Spring Boot + React 全栈脚手架（内部工程名 Scaffold，克隆后目录名可自定义）。
+
 ## 项目定位
 
 **Scaffold** 是一套开箱即用的**全栈工程脚手架模板**，由增强版 `scaffold-agent` 一键生成。它在 [Harness 组件化演示工程](https://gitee.com/Y56223547/harness) 的工程范式之上，额外补齐了一层**机器强制质量门（L2）**，让「Harness Engineering（驾驭工程）」思想不仅停留在 AI 规则约束（L1），更落到 `mvn verify` / CI 阶段的自动化硬拦截。
@@ -34,13 +36,15 @@
 
 > 一句话：**Harness = 给 Agent 套上「上下文 + 约束 + 工具 + 校验 + 反馈」五重缰绳，把「AI 能写代码」升级为「AI 能在真实工程里持续、可靠地交付」。**
 
+> **两个视角如何统一**：上面的**五支柱**是「能力视角」（Harness 要做哪五件事）；下文的 **L1 / L2** 是「强制力视角」（约束是软是硬）。两者的对应关系：支柱 ①②③ 主要由 **L1 AI 规则层**（.qoder/ 的 rules/skills/agents）以 Prompt 级软约束实现；支柱 ④ 由 **L2 机器强制层**（ArchUnit/Checkstyle/JaCoCo）以工具级硬约束实现；支柱 ⑤ 则跨 L1（CodeReview Agent）与 L2（CI 自动跑质量门）共同构成闭环。简而言之：**五支柱回答“驾驭什么”，L1/L2 回答“靠什么强制”**。
+
 ## 血缘：站在 Harness 之上
 
 本模板的工程基因来自 **Harness**：[https://gitee.com/Y56223547/harness](https://gitee.com/Y56223547/harness)。
 
-Harness 已经建立了完善的 **L1 AI 规则层**——通过 `.qoder/` 下的 rules / agents / skills / commands，用架构约束、规范覆盖、独立验证「三重缰绳」驾驭 AI。但 L1 是 **Prompt 级软约束**：一旦 AI 不遵守，无人拦截。
+Harness 已经建立了完善的 **L1 AI 规则层**——通过 `.qoder/` 下的 rules / agents / skills / commands，从上述五支柱的「构建上下文 / 约束 / 工具」三个维度驾驭 AI。但 L1 是 **Prompt 级软约束**：一旦 AI 不遵守，无人拦截。
 
-Scaffold 在此基础上补上了第四重缰绳——**机器强制质量层（L2）**，把「靠自觉」变成「靠工具强制」。
+Scaffold 在此基础上补齐了支柱 ④——**机器强制质量层（L2）**，把「靠自觉」变成「靠工具强制」，并依托 CI 把支柱 ⑤ 的反馈回路自动化。
 
 ### 在 harness-master 基础上新增了什么
 
@@ -147,9 +151,12 @@ mvn -B clean verify
 ### 3. 启动后端
 
 ```bash
-cd api
-mvn spring-boot:run
+# 从 backend 根目录启动，-am 会连带构建 api 依赖的 business/domain/framework
+cd backend
+mvn -pl api -am spring-boot:run
 ```
+
+> 上一步的 `mvn verify` 只构建、不会把各模块安装到本地仓库，因此单独 `cd api; mvn spring-boot:run` 会找不到依赖。用 `-pl api -am` 从 reactor 连带构建依赖即可；或先执行 `mvn install -DskipTests` 再 `cd api; mvn spring-boot:run`。
 
 后端默认启动在 `http://localhost:8080`
 
@@ -166,7 +173,7 @@ npm run dev
 ## 项目结构
 
 ```
-Template/
+qoder-harness-scaffold/            # 克隆后的仓库根目录（本地目录可自定义）
 ├── backend/                     # Spring Boot 多模块后端
 │   ├── pom.xml                  # 父 POM 聚合 + 质量插件版本管理
 │   ├── api/                     # Controller + 启动入口
@@ -200,7 +207,7 @@ Template/
 ## 相关资源
 
 - **Harness 组件化演示工程（工程基因来源）**：[https://gitee.com/Y56223547/harness](https://gitee.com/Y56223547/harness)
-- **新人开发指南**：见本工程根目录 `Harness-Engineering-新人开发指南.md`，含 Phase 0~7 全流程与两层约束体系详解
+- **新人开发指南**：[`Harness-Engineering-新人开发指南.md`](./Harness-Engineering-新人开发指南.md)，含 Phase 0~7 全流程与两层约束体系详解
 - **Qoder 从入门到精通**：[https://qoder.jibao168.com/](https://qoder.jibao168.com/)
 - **Agent 从入门到精通**：[https://agent.jibao168.com/](https://agent.jibao168.com/)
 
