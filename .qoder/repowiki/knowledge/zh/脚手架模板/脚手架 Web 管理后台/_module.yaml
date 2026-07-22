@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: web
-title: Harness Web 管理后台
+title: 脚手架 Web 管理后台
 scope:
     - web/
 source_files: []

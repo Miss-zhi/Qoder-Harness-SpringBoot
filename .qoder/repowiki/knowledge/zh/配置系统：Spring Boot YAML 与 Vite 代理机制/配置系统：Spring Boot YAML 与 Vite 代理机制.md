@@ -1,6 +1,6 @@
 ---
 kind: configuration_system
-name: Harness 配置系统：Spring Boot YAML 与 Vite 代理机制
+name: 配置系统：Spring Boot YAML 与 Vite 代理机制
 category: configuration_system
 scope:
     - '**'

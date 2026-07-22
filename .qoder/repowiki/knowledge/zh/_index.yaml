@@ -6,8 +6,8 @@ nodes_managed: true
 exported_at: "2026-07-16T08:38:50Z"
 modules:
     "":
-        dir_name: Harness 渐进式迭代开发工作区
-        title: Harness 渐进式迭代开发工作区
+        dir_name: 脚手架模板
+        title: 脚手架模板
         scope:
             - .gitignore
             - README.md
@@ -22,8 +22,8 @@ modules:
         depends_on: []
         related_to: []
     backend:
-        dir_name: Harness 后端多模块聚合工程
-        title: Harness 后端多模块聚合工程
+        dir_name: 脚手架后端多模块聚合工程
+        title: 脚手架后端多模块聚合工程
         scope:
             - backend/
         source_files: []
@@ -32,8 +32,8 @@ modules:
         related_to:
             - path: web
     web:
-        dir_name: Harness Web 管理后台
-        title: Harness Web 管理后台
+        dir_name: 脚手架 Web 管理后台
+        title: 脚手架 Web 管理后台
         scope:
             - web/
         source_files: []

@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: ""
-title: Harness 渐进式迭代开发工作区
+title: 脚手架模板
 scope:
     - .gitignore
     - README.md

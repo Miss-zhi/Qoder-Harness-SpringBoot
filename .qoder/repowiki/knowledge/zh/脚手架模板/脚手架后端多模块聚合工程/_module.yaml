@@ -1,6 +1,6 @@
 schema_version: 1
 module_path: backend
-title: Harness 后端多模块聚合工程
+title: 脚手架后端多模块聚合工程
 scope:
     - backend/
 source_files: []
