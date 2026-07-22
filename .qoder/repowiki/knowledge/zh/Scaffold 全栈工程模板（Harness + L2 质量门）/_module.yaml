@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: ""
+title: Scaffold 全栈工程模板（Harness + L2 质量门）
+scope:
+    - README.md
+    - .gitignore
+    - .github/
+    - .scaffold/
+    - Harness-Engineering-新人开发指南.md
+source_files: []
+depends_on: []
+related_to: []

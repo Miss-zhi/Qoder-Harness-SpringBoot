@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: backend
+title: 脚手架后端聚合工程（Spring Boot + MyBatis 多模块）
+scope:
+    - backend/
+source_files: []
+depends_on: []
+related_to: []

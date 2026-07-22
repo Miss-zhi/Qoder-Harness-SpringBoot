@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: web
+title: 前端 Web 应用（React + Ant Design 管理后台）
+scope:
+    - web/
+source_files: []
+depends_on: []
+related_to: []
