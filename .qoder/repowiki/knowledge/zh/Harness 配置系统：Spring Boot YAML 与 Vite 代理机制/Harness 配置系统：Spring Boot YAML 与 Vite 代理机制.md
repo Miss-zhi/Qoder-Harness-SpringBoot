@@ -12,7 +12,7 @@ source_files:
 ---
 
 ## 1. 核心系统与工具
-Harness 采用前后端分离的标准化配置方案：
+脚手架模板采用前后端分离的标准化配置方案：
 - **后端**：基于 **Spring Boot** 框架，使用 `application.yml` 进行声明式配置。依赖管理通过 Maven 父工程（Parent POM）统一版本控制。
 - **前端**：基于 **Vite** 构建工具，利用 `vite.config.ts` 处理开发环境代理及端口映射。
 
