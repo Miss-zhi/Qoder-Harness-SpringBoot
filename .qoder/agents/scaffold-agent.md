@@ -48,7 +48,7 @@ scaffold-agent/
 | 3 | **生成 Java 基础设施** | `03-java-infrastructure` | 启动类/响应/异常/实体/分页/元组/测试基类 + 2 个 ArchUnit 测试 + archunit.properties |
 | 4 | **生成前端基础设施** | `04-frontend-infrastructure` | package/vite/ts/html/react 入口/http/dashboard |
 | 5 | **包路径与资产验证** | `05-package-rename` | 校验核心文件 + 机器强制层资产齐全 |
-| 6 | **工程初始化** | `06-init` | .gitignore + ci.yml + 建库 + 复制 .qoder 资产 |
+| 6 | **工程初始化** | `06-init` | .gitignore + ci.yml + 建库 + 复制 .qoder 资产（排除旧 AGENTS.md） |
 | 7 | **追加 CRUD 和测试** | `07-crud-option` | 按需 -> develop-agent / integration-test-agent |
 
 ---
@@ -133,6 +133,76 @@ mvn test -pl backend-test -am "-Dtest=LayerDependencyTest,CodeQualityTest" "-Dsu
 
 ---
 
+**Step C - 生成定制 AGENTS.md（必做）：**
+
+主源 `.qoder` 里的 `AGENTS.md` 属于模板项目专属内容（项目名/业务模块硬编码），step6 已将其排除。需由本 Agent 按当前项目参数重新生成一份干净的 `$targetDir\.qoder\AGENTS.md`（一律用 `Write-Utf8`【无 BOM】）。
+
+生成规则：
+- 项目名/标题用 `$displayName`（正文）与 `$projectName`（结构图根目录）
+- Java 包名用 `$groupId`；Maven 坐标用 `$groupId:$artifactId`
+- 技术栈表与分层依赖链保持与模板一致（下方骨架）
+- **不得**写入任何模板专属业务（“记忆管理/用户管理”、`component-memory` / `component-user` 等）；新工程初始无业务模块，待 develop-agent 后续添加
+
+内容骨架（填入项目参数后写入）：
+
+```markdown
+# {$displayName}
+
+## 项目背景
+
+{$displayName} 是一个全栈组件化工程，采用 Maven 多模块聚合与 React 四层架构，实现前后端解耦开发、依赖隔离及标准化 CRUD 快速开发。
+
+## 技术框架
+
+| 层 | 技术 | 版本 |
+|----|------|------|
+| 后端框架 | Java + Spring Boot | 17 / 3.2.0 |
+| ORM | MyBatis（mybatis-spring-boot-starter） | 3.0.3 |
+| 数据库 | MySQL | 8.0 |
+| 前端框架 | React + TypeScript | 18 / 5.3 |
+| UI 组件库 | Ant Design | 5.12 |
+| 构建工具 | Maven（后端）/ Vite（前端） | - / 5.0 |
+| HTTP 客户端 | Axios | 1.6 |
+| 路由 | React Router DOM | 6.20 |
+
+## 项目结构
+
+包名：`{$groupId}`；Maven 坐标：`{$groupId}:{$artifactId}`
+
+```
+{$projectName}/
+├── backend/                   # Spring Boot 多模块聚合后端
+│   ├── api/                   # Controller + 启动入口
+│   ├── business/              # BizService 业务编排
+│   ├── domain/                # Entity + Mapper
+│   ├── framework/             # 基础工具模块（零外部依赖）
+│   ├── business-test/         # 业务服务测试
+│   ├── component-test/        # 组件单元测试
+│   └── backend-test/          # 集成测试（IT）
+├── web/                       # React 前端（app / infra / service / ui 四层）
+├── Documents/                 # 项目文档
+└── .qoder/                    # Qoder AI 编排配置
+```
+
+> 业务组件（component-*）初始为空，由 develop-agent 按需生成。
+
+## 后端分层架构
+
+采用 Maven 多模块 + 接口/实现分离的组件化架构，严格遵守单向依赖链：
+
+```
+api (Controller) ──→ business (BizService) ──→ component-*/interfaces
+                                                    ↓
+                                      domain (Entity + Mapper) ←── component-*/implementations
+                                           ↑
+                                      framework (基础工具类)
+```
+```
+
+验证：`Test-Path "$targetDir\.qoder\AGENTS.md"` 为真，且文件内无模板项目（Harness/记忆管理/用户管理）残留字样。
+
+---
+
 ## 约束
 
 - 物化时只解析 vars.ps1 的【① 项目参数】令牌，不得修改 step 脚本内容（保证单一数据源）
@@ -141,3 +211,4 @@ mvn test -pl backend-test -am "-Dtest=LayerDependencyTest,CodeQualityTest" "-Dsu
 - 所有模板的版权注释使用 Qoder 标准格式（单一日期，由 vars.ps1 派生）
 - 若某步失败，提示用户检查错误信息后重试
 - 禁止修改用户已有的 `.qoder/` 目录内容（step6 仅从 `$sourceQoder` 复制）
+- step6 复制 `.qoder` 后会排除旧 `AGENTS.md`；必须在 Step C 按当前项目参数生成定制 `AGENTS.md`，不得遗漏

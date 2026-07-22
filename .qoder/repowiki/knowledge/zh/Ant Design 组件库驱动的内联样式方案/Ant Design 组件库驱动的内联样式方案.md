@@ -7,8 +7,7 @@ scope:
 source_files:
     - web/src/app/main.tsx
     - web/src/app/App.tsx
-    - web/src/ui/pages/MemoryPage.tsx
-    - web/src/ui/pages/UserPage.tsx
+    - web/src/ui/pages/DashboardPage.tsx
     - web/package.json
 ---
 
@@ -20,8 +19,8 @@ source_files:
 
 ## 2. 关键文件与配置
 - **入口配置 (`web/src/app/main.tsx`)**: 通过 `ConfigProvider` 全局注入 Ant Design 配置，并设置 `locale={zhCN}` 实现中文本地化。
-- **布局定义 (`web/src/app/App.tsx`)**: 定义了基于 `antd.Layout` 的全局骨架，包含顶部导航栏（Header）和内容区域（Content）。
-- **页面实现 (`web/src/ui/pages/*.tsx`)**: 采用“页面即组件”的模式，直接在页面文件中组合 Ant Design 组件实现 CRUD 逻辑。
+- **布局定义 (`web/src/app/App.tsx`)**: 定义了基于 `antd.Layout` 的全局骨架，包含左侧边栏（Sider）、顶部标题栏（Header）和内容区域（Content）。
+- **页面实现 (`web/src/ui/pages/*.tsx`)**: 采用“页面即组件”的模式，直接在页面文件中组合 Ant Design 组件实现 CRUD 逻辑（当前内置 `DashboardPage` 示例页）。
 
 ## 3. 架构与设计约定
 - **零 CSS 文件策略**: 项目中不存在 `.css`, `.scss` 或 `.less` 文件。所有视觉表现均通过以下方式实现：

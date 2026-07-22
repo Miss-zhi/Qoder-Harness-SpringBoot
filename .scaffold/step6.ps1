@@ -120,6 +120,13 @@ Write-Host ""
 Write-Host "【Qoder 资产】复制 .qoder 目录到目标工程..."
 if (Test-Path $sourceQoder) {
     Copy-Item -Recurse -Force $sourceQoder $targetQoder
+    # 排除旧 AGENTS.md：主源里的 AGENTS.md 是模板项目专属内容（项目名/业务模块硬编码），
+    # 不适用于新工程；删除后由 scaffold-agent 按当前项目参数生成定制版本。
+    $oldAgents = "$targetQoder\AGENTS.md"
+    if (Test-Path $oldAgents) {
+        Remove-Item -Force $oldAgents
+        Write-Host "  ✓ 已排除旧 AGENTS.md（待按当前项目生成定制版本）"
+    }
     Write-Host "  ✓ .qoder 目录已复制（含 rules / agents / skills / commands）"
 } else {
     Write-Host "  ⚠ 源 .qoder 目录不存在: $sourceQoder"
@@ -139,6 +146,10 @@ Write-Host "  用户名: $du / 密码: $dp"
 Write-Host ""
 Write-Host "【.qoder 资产】已自动复制到目标工程"
 Write-Host "  可直接使用 develop-agent 添加业务模块"
+Write-Host ""
+Write-Host "【AI 配置】旧 AGENTS.md 已排除，需生成定制版本："
+Write-Host "  请由 scaffold-agent 按当前项目参数（项目名/包名/模块结构）"
+Write-Host "  生成 $targetDir\.qoder\AGENTS.md"
 Write-Host ""
 Write-Host "【质量门】机器强制层验证："
 Write-Host "  cd $targetDir\backend"

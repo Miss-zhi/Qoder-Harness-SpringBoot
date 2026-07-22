@@ -10,9 +10,11 @@ modules:
         title: Harness 渐进式迭代开发工作区
         scope:
             - .gitignore
-            - Harness.code-workspace
+            - README.md
+            - Harness-Engineering-新人开发指南.md
             - Documents/
-            - sql/
+            - .scaffold/
+            - .github/
         source_files: []
         children:
             - backend

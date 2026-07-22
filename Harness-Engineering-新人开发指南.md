@@ -76,10 +76,12 @@ Agent 会询问以下参数：
 | 3 | 生成 Java 基础设施 | 启动类/响应体/异常/实体基类/分页/元组/测试基类 + 2 个 ArchUnit 测试 + archunit.properties |
 | 4 | 生成前端基础设施 | package.json/vite/ts/react 入口/http 客户端/Dashboard |
 | 5 | 包路径与资产验证 | 确认 Java 文件在正确包路径下 + 机器强制层（L2）资产齐全 |
-| 6 | 工程初始化 | 创建数据库 + .gitignore + ci.yml + 复制 .qoder 资产 + 后续操作指南 |
+| 6 | 工程初始化 | 创建数据库 + .gitignore + ci.yml + 复制 .qoder 资产（排除旧 AGENTS.md）+ 生成定制 AGENTS.md + 后续操作指南 |
 | 7 | 追加 CRUD（可选） | 按需调用 develop-agent 生成第一个业务模块 |
 
 > 注：工作流 2/3/5 会自动植入**机器强制质量层（L2）**：ArchUnit 分层/质量测试、Checkstyle 风格门、JaCoCo 覆盖率报告、GitHub Actions CI。详见下文「两层约束体系」。
+
+> 注：工作流 6 复制 `.qoder` 资产时会**排除模板项目专属的旧 `AGENTS.md`**（其内容硬编码了 Harness/记忆管理/用户管理），随后由 scaffold-agent **按当前项目参数生成一份干净的定制 `AGENTS.md`**（项目名/包名/模块结构均取自你的输入）。新工程初始无业务模块，待 Phase 2 用 develop-agent 添加。
 
 **Step 4：验证脚手架（含质量门）**
 ```powershell
@@ -101,7 +103,7 @@ npm run dev
 - 后端：api / business / domain / framework + 测试模块
 - 前端：app / ui / service / infra 四层
 - 文档：Documents/ 目录结构
-- AI 配置：.qoder/ 目录（rules / skills / agents / commands）
+- AI 配置：.qoder/ 目录（rules / skills / agents / commands）+ 按当前项目定制生成的 `.qoder/AGENTS.md`
 - **机器强制层（L2）**：ArchUnit 测试（分层 5 条 + 质量 5 条）、Checkstyle 风格门、JaCoCo 覆盖率报告、`.github/workflows/ci.yml`
 
 ---
