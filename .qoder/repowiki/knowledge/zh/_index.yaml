@@ -3,11 +3,11 @@ schema_version: 1
 locale: zh-CN
 branch: main
 nodes_managed: true
-exported_at: "2026-07-25T07:00:31Z"
+exported_at: "2026-07-25T07:26:31Z"
 modules:
     "":
-        dir_name: Harness Engineering 脚手架模板仓库
-        title: Harness Engineering 脚手架模板仓库
+        dir_name: Harness Engineering 全栈脚手架模板仓库
+        title: Harness Engineering 全栈脚手架模板仓库
         scope:
             - Harness-Engineering-开发指南.md
             - .gitignore

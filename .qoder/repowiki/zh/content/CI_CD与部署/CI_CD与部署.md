@@ -14,6 +14,13 @@
 - [Harness-Engineering-开发指南.md](file://Harness-Engineering-开发指南.md)
 </cite>
 
+## 更新摘要
+**变更内容**   
+- 移除了对已删除的 Plus集成.md 和 Actions工作流配置.md 文件的引用
+- 更新了CI/CD流程说明，强调当前基于GitHub Actions的单一工作流配置
+- 简化了架构描述，突出核心质量门禁组件
+- 优化了故障排除指南，聚焦当前实际使用的工具链
+
 ## 目录
 1. [简介](#简介)
 2. [项目结构](#项目结构)
@@ -28,7 +35,7 @@
 
 ## 简介
 本文件面向团队研发与运维，系统化说明本仓库的 CI/CD 流水线与部署实践。内容涵盖：
-- GitHub Actions 工作流触发条件、并行任务编排、环境变量注入与服务容器化（MySQL）。
+- GitHub Actions 单文件工作流配置，包含并行任务编排、环境变量注入与服务容器化（MySQL）。
 - 后端 Maven 多模块项目的编译、质量门禁（Checkstyle）、单元测试与集成测试（ArchUnit/Failsafe）、覆盖率聚合（JaCoCo）。
 - 前端 Node.js 环境、依赖安装、TypeScript 类型检查与 Vite 静态资源打包。
 - 生产环境部署建议（服务器准备、配置文件管理、服务启动与监控），以及常见故障排查与性能优化建议。
@@ -103,7 +110,7 @@ FRONT --> HTML
 - [vite.config.ts（Vite 构建配置）:1-18](file://web/vite.config.ts#L1-L18)
 
 ## 架构总览
-下图展示一次典型 CI 流程：push/PR 触发后，GitHub Actions 并行执行“后端质量门”和“前端检查与构建”。后端 job 启动 MySQL 服务容器，设置环境变量，执行 mvn verify 完成编译、测试、风格检查与覆盖率报告生成；前端 job 安装依赖、进行类型检查并构建静态资源。
+下图展示一次典型 CI 流程：push/PR 触发后，GitHub Actions 并行执行"后端质量门"和"前端检查与构建"。后端 job 启动 MySQL 服务容器，设置环境变量，执行 mvn verify 完成编译、测试、风格检查与覆盖率报告生成；前端 job 安装依赖、进行类型检查并构建静态资源。
 
 ```mermaid
 sequenceDiagram
@@ -141,6 +148,8 @@ GH-->>Dev : 流水线结果(成功/失败)
   - backend-quality：Ubuntu 环境、JDK 17、Maven 缓存、MySQL 8.0 服务容器、环境变量注入、执行 mvn verify、上传 JaCoCo 报告。
   - frontend-check：Node 20、npm 安装依赖、tsc 类型检查、Vite 构建。
 - 关键环境变量：DB_URL、DB_USERNAME、DB_PASSWORD 用于后端数据源配置。
+
+**更新** 移除了对已删除的 Actions工作流配置.md 文件的引用，当前所有CI/CD配置集中在单一的 ci.yml 文件中。
 
 章节来源
 - [ci.yml:1-81](file://.github/workflows/ci.yml#L1-L81)
@@ -286,6 +295,8 @@ DOM --> FWK
 - 覆盖率门禁：
   - 若覆盖率不足，优先补充关键路径测试用例，必要时调整 excludes 策略。
 
+**更新** 移除了对已删除的 Plus集成.md 文件的引用，故障排除指南聚焦于当前实际使用的工具链（GitHub Actions、Maven、Vite等）。
+
 章节来源
 - [ci.yml:1-81](file://.github/workflows/ci.yml#L1-L81)
 - [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-L129)
@@ -294,6 +305,8 @@ DOM --> FWK
 
 ## 结论
 本项目通过 GitHub Actions 实现了前后端并行自动化流水线，结合 Maven 多模块与质量工具（Checkstyle、ArchUnit、JaCoCo、Failsafe）形成完整的 L2 机器强制层。前端以 Vite + TypeScript 保证类型安全与快速构建。建议在现有基础上补充 Docker 化与生产部署配置，完善监控与告警，进一步提升交付效率与稳定性。
+
+**更新** 当前CI/CD配置更加简洁，所有工作流逻辑集中在单一 ci.yml 文件中，便于维护和管理。
 
 [本节为总结性内容，不直接分析具体文件]
 

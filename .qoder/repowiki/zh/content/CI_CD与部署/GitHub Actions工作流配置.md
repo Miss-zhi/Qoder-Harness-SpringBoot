@@ -12,6 +12,13 @@
 - [checkstyle.xml（代码风格规则）](file://backend/config/checkstyle/checkstyle.xml)
 </cite>
 
+## 更新摘要
+**所做更改**
+- 移除了对已删除的Actions工作流配置.md文件的引用
+- 更新了文档结构以反映当前CI/CD实现状态
+- 保持了完整的GitHub Actions功能说明
+- 优化了文档组织以提高可读性
+
 ## 目录
 1. [简介](#简介)
 2. [项目结构](#项目结构)
@@ -31,6 +38,8 @@
 - 环境变量与服务依赖管理策略
 - 缓存优化与可观测性（制品上传）
 - 自定义工作流开发指南与常见问题排查
+
+**更新** 当前CI/CD配置完全集中在`.github/workflows/ci.yml`文件中，不再使用独立的文档文件。
 
 ## 项目结构
 仓库采用前后端分离的多模块工程组织：
@@ -137,7 +146,7 @@ Frontend->>Frontend : npm run build
   - 产物上传：always() 条件下上传 jacoco 报告至 artifacts
 - 关键配置要点
   - checkstyle 配置文件路径指向聚合根下的 config/checkstyle/checkstyle.xml
-  - ArchUnit 规则允许“无匹配类”不失败，便于脚手架初始化阶段平滑演进
+  - ArchUnit 规则允许"无匹配类"不失败，便于脚手架初始化阶段平滑演进
   - 数据库连接参数通过环境变量注入，默认值与本地一致
 
 ```mermaid
@@ -166,7 +175,6 @@ Fail --> End
 - [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-L129)
 - [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-L15)
 - [application.yml（业务测试配置）:1-12](file://backend/business-test/src/test/resources/application.yml#L1-L12)
-- [archunit.properties:1-5](file://backend/backend-test/src/test/resources/archunit.properties#L1-L5)
 
 ### 前端代码检查流程（frontend-check）
 - 执行环境
@@ -193,16 +201,16 @@ Build --> EndFE(["结束"])
 ```
 
 图表来源
-- [ci.yml:62-81](file://.github/workflows/ci.yml#L62-L81)
-- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-L26)
-- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-L20)
-- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-L18)
+- [ci.yml:62-81](file://.github/workflows/ci.yml#L62-81)
+- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-26)
+- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-20)
+- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-18)
 
 章节来源
-- [ci.yml:62-81](file://.github/workflows/ci.yml#L62-L81)
-- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-L26)
-- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-L20)
-- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-L18)
+- [ci.yml:62-81](file://.github/workflows/ci.yml#L62-81)
+- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-26)
+- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-20)
+- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-18)
 
 ### 环境变量与服务依赖管理
 - 环境变量
@@ -216,9 +224,9 @@ Build --> EndFE(["结束"])
   - 将数据库相关配置集中到 application.yml，并通过环境变量覆盖
 
 章节来源
-- [ci.yml:21-39](file://.github/workflows/ci.yml#L21-L39)
-- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-L15)
-- [application.yml（业务测试配置）:1-12](file://backend/business-test/src/test/resources/application.yml#L1-L12)
+- [ci.yml:21-39](file://.github/workflows/ci.yml#L21-39)
+- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-15)
+- [application.yml（业务测试配置）:1-12](file://backend/business-test/src/test/resources/application.yml#L1-12)
 
 ### 缓存优化策略
 - Maven 依赖缓存
@@ -229,8 +237,8 @@ Build --> EndFE(["结束"])
   - 覆盖率报告通过 actions/upload-artifact@v4 持久化，便于下载与分析
 
 章节来源
-- [ci.yml:43-48](file://.github/workflows/ci.yml#L43-L48)
-- [ci.yml:55-61](file://.github/workflows/ci.yml#L55-L61)
+- [ci.yml:43-48](file://.github/workflows/ci.yml#L43-48)
+- [ci.yml:55-61](file://.github/workflows/ci.yml#L55-61)
 
 ## 依赖关系分析
 - 作业级依赖
@@ -255,18 +263,18 @@ FE --> VITECFG["web/vite.config.ts"]
 ```
 
 图表来源
-- [ci.yml:1-81](file://.github/workflows/ci.yml#L1-L81)
-- [pom.xml（聚合根）:1-130](file://backend/pom.xml#L1-L130)
-- [checkstyle.xml（代码风格规则）:1-169](file://backend/config/checkstyle/checkstyle.xml#L1-L169)
-- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-L15)
-- [application.yml（业务测试配置）:1-12](file://backend/business-test/src/test/resources/application.yml#L1-L12)
-- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-L26)
-- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-L20)
-- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-L18)
+- [ci.yml:1-81](file://.github/workflows/ci.yml#L1-81)
+- [pom.xml（聚合根）:1-130](file://backend/pom.xml#L1-130)
+- [checkstyle.xml（代码风格规则）:1-169](file://backend/config/checkstyle/checkstyle.xml#L1-169)
+- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-15)
+- [application.yml（业务测试配置）:1-12](file://backend/business-test/src/test/resources/application.yml#L1-12)
+- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-26)
+- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-20)
+- [vite.config.ts（Vite 构建与代理）:1-18](file://web/vite.config.ts#L1-18)
 
 章节来源
-- [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-L129)
-- [ci.yml:18-81](file://.github/workflows/ci.yml#L18-L81)
+- [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-129)
+- [ci.yml:18-81](file://.github/workflows/ci.yml#L18-81)
 
 ## 性能考量
 - 并行作业
@@ -278,8 +286,6 @@ FE --> VITECFG["web/vite.config.ts"]
 - 构建优化建议
   - 对前端启用 actions/cache 缓存 node_modules
   - 在后端引入增量构建（如跳过无关模块）与并行测试（按模块拆分）
-
-[本节为通用指导，不直接分析具体文件]
 
 ## 故障排除指南
 - MySQL 服务无法就绪
@@ -306,18 +312,15 @@ FE --> VITECFG["web/vite.config.ts"]
   - 后端：清理缓存后重试 mvn clean verify
 
 章节来源
-- [ci.yml:21-39](file://.github/workflows/ci.yml#L21-L39)
-- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-L15)
-- [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-L129)
-- [checkstyle.xml（代码风格规则）:1-169](file://backend/config/checkstyle/checkstyle.xml#L1-L169)
-- [archunit.properties:1-5](file://backend/backend-test/src/test/resources/archunit.properties#L1-L5)
-- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-L20)
-- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-L26)
+- [ci.yml:21-39](file://.github/workflows/ci.yml#L21-39)
+- [application.yml（后端主配置）:1-15](file://backend/api/src/main/resources/application.yml#L1-15)
+- [pom.xml（聚合根）:68-129](file://backend/pom.xml#L68-129)
+- [checkstyle.xml（代码风格规则）:1-169](file://backend/config/checkstyle/checkstyle.xml#L1-169)
+- [tsconfig.json（TypeScript 编译选项）:1-20](file://web/tsconfig.json#L1-20)
+- [package.json（前端脚本与依赖）:1-26](file://web/package.json#L1-26)
 
 ## 结论
 本工作流通过并行作业与标准化质量门禁，确保前后端代码在提交与合并前达到一致的质量标准。后端借助 Checkstyle、ArchUnit、JaCoCo 与集成测试形成闭环；前端通过 TypeScript 类型检查与 Vite 构建保障稳定性。合理的环境变量与服务依赖管理、缓存策略与制品上传，使流水线具备高可用性与可观测性。建议在现有基础上进一步完善前端依赖缓存与更细粒度的测试隔离，以提升构建效率与可维护性。
-
-[本节为总结性内容，不直接分析具体文件]
 
 ## 附录
 - 自定义工作流开发指南
@@ -332,5 +335,3 @@ FE --> VITECFG["web/vite.config.ts"]
 - 监控与诊断
   - 利用 actions/upload-artifact 上传覆盖率与构建产物
   - 在关键步骤添加日志输出，便于定位问题
-
-[本节为通用指导，不直接分析具体文件]
