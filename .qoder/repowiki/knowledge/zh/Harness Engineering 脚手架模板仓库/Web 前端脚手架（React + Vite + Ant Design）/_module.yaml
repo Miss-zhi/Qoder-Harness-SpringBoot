@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: web_frontend
+title: Web 前端脚手架（React + Vite + Ant Design）
+scope:
+    - web/
+source_files: []
+depends_on: []
+related_to: []

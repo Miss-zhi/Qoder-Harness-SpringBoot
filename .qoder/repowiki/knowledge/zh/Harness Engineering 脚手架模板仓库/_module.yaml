@@ -1,0 +1,11 @@
+schema_version: 1
+module_path: ""
+title: Harness Engineering 脚手架模板仓库
+scope:
+    - Harness-Engineering-开发指南.md
+    - .gitignore
+    - .github/
+    - README.md
+source_files: []
+depends_on: []
+related_to: []

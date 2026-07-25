@@ -3,35 +3,24 @@ schema_version: 1
 locale: zh-CN
 branch: main
 nodes_managed: true
-exported_at: "2026-07-22T02:39:09Z"
+exported_at: "2026-07-25T07:00:31Z"
 modules:
     "":
-        dir_name: Scaffold 全栈工程模板（Harness + L2 质量门）
-        title: Scaffold 全栈工程模板（Harness + L2 质量门）
+        dir_name: Harness Engineering 脚手架模板仓库
+        title: Harness Engineering 脚手架模板仓库
         scope:
-            - README.md
+            - Harness-Engineering-开发指南.md
             - .gitignore
             - .github/
-            - .scaffold/
-            - Harness-Engineering-新人开发指南.md
+            - README.md
         source_files: []
         children:
-            - backend
-            - web
+            - web_frontend
         depends_on: []
         related_to: []
-    backend:
-        dir_name: 脚手架后端聚合工程（Spring Boot + MyBatis 多模块）
-        title: 脚手架后端聚合工程（Spring Boot + MyBatis 多模块）
-        scope:
-            - backend/
-        source_files: []
-        children: []
-        depends_on: []
-        related_to: []
-    web:
-        dir_name: 前端 Web 应用（React + Ant Design 管理后台）
-        title: 前端 Web 应用（React + Ant Design 管理后台）
+    web_frontend:
+        dir_name: Web 前端脚手架（React + Vite + Ant Design）
+        title: Web 前端脚手架（React + Vite + Ant Design）
         scope:
             - web/
         source_files: []

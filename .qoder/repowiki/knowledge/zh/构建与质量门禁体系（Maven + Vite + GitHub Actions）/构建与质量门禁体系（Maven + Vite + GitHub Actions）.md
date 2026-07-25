@@ -6,35 +6,32 @@ scope:
     - '**'
 source_files:
     - backend/pom.xml
-    - backend/config/checkstyle/checkstyle.xml
-    - .github/workflows/ci.yml
     - web/package.json
-    - web/vite.config.ts
+    - .github/workflows/ci.yml
+    - backend/config/checkstyle/checkstyle.xml
 ---
 
-本仓库采用前后端分离的双栈构建方案：后端基于 Maven 多模块聚合工程，前端基于 Vite + TypeScript SPA；通过 GitHub Actions 在 CI 中串联编译、静态检查、架构测试与覆盖率报告，形成 L2 机器强制质量门。
+## 1. 构建系统与工具链
+- **后端**：基于 Maven 多模块聚合工程，父 POM 继承 `spring-boot-starter-parent:3.2.0`，统一 Java 17、依赖版本管理与插件配置。
+- **前端**：基于 Vite + TypeScript + React，通过 `package.json` 的 scripts 提供 `dev` / `build` / `preview` 命令。
+- **CI/CD**：GitHub Actions（`.github/workflows/ci.yml`）在 push/PR 到 main/develop 分支时触发，分别执行后端质量检查与前端类型检查+构建。
 
-## 1. 构建系统概览
-- 后端：Spring Boot 3.2 + MyBatis，Maven 聚合根 backend/pom.xml 管理 api / business / domain / framework / business-test / backend-test 六个子模块，统一声明 Java 17、依赖版本与插件行为。
-- 前端：Vite 5 + React 18 + Ant Design 5，web/package.json 提供 dev/build/preview 脚本，TypeScript 严格类型检查作为构建前置步骤。
-- CI：.github/workflows/ci.yml 定义两个并行 job：backend-quality（JDK 17 + Maven verify）与 frontend-check（Node 20 + tsc --noEmit + npm run build）。
-
-## 2. 关键文件与职责
-- backend/pom.xml：聚合根，集中声明 Spring Boot parent、MyBatis/MySQL 版本、ArchUnit/Checkstyle/JaCoCo 版本，并通过 dependencyManagement 锁定内部模块版本；在 build/plugins 中绑定 Failsafe（IT）、Checkstyle（verify 阶段 failOnError）、JaCoCo（prepare-agent + report）。
-- backend/config/checkstyle/checkstyle.xml：团队级 Checkstyle 规则集，包含文件长度≤300、方法长度≤50、参数≤5、嵌套≤3层、禁止 System.out/printStackTrace、TODO/FIXME 警告、未使用 import、通配符 import、空 catch、Magic Number 等，每条规则附带中文提示便于 Agent 自动修复。
-- .github/workflows/ci.yml：触发条件为 push main/develop 与 PR on main；backend 工作目录设为 backend，执行 mvn -B clean verify 一次性跑完 compile → test（含 ArchUnit）→ checkstyle → jacoco report，并将 JaCoCo HTML 报告上传为 artifact；frontend 在 web 目录下安装依赖后执行 npx tsc --noEmit 和 npm run build。
-- web/vite.config.ts：开发服务器端口 3000，配置 /api 反向代理到 http://localhost:8080，使前端本地联调直接命中后端 API。
-- web/package.json：定义 dev/build/preview 脚本，其中 build 先执行 tsc 再做 vite build，确保类型错误阻断构建。
+## 2. 核心文件与职责
+- `backend/pom.xml`：聚合根 POM，声明 modules（api、business、framework、domain、business-test、backend-test、coverage），集中管理 MyBatis、MySQL、ArchUnit、Checkstyle、JaCoCo 等依赖与插件。
+- `web/package.json`：定义 Node 20 环境下的依赖与脚本，使用 `tsc && vite build` 完成 TS 编译与产物打包。
+- `.github/workflows/ci.yml`：定义两个 job——`backend-quality`（JDK 17 + MySQL 8.0 service + `mvn clean verify`）与 `frontend-check`（Node 20 + `npm install` + `tsc --noEmit` + `npm run build`）。
+- `backend/config/checkstyle/checkstyle.xml`：Checkstyle 规则文件，被所有子模块共享。
 
 ## 3. 架构与约定
-- 分层依赖方向：api → business → domain → framework，由 ArchUnit 在 backend/backend-test 中验证，违反时 CI 失败。
-- 质量门策略：Checkstyle 与 ArchUnit 为硬门禁（failOnError/failOnViolation），JaCoCo 当前仅生成报告不卡流水线，注释指明后续可升级为 LINE≥80% 的硬门槛。
-- 集成测试隔离：Failsafe 插件将 *IT.java 从单元测试中剥离，独立生命周期 integration-test + verify，避免污染普通测试速度。
-- 跨模块共享配置：Checkstyle XML 放在 backend/config/checkstyle/，通过 session.executionRootDirectory 绝对路径引用，保证所有子模块共用同一份规则。
+- **多模块分层**：`framework`（通用 Result/Tuple）→ `domain`（实体、Mapper）→ `business`（业务实现）→ `api`（Spring Boot 启动与 Controller），测试按 `backend-test`（单元测试 + ArchUnit 架构约束）与 `business-test`（集成测试）拆分。
+- **质量门绑定 verify 阶段**：Checkstyle 在 `verify` 阶段执行且 `failsOnError=true`；JaCoCo 在每个子模块 `prepare-agent` + `report`，覆盖率阈值在 `coverage` 聚合模块中统一校验（≥85%）。
+- **集成测试隔离**：通过 Failsafe Plugin 仅扫描 `**/*IT.java`，CI 中启动独立 MySQL 8.0 Service 容器并提供 JDBC 环境变量。
+- **前端构建流程**：先 `tsc --noEmit` 做纯类型检查，再 `vite build` 生成静态资源，无运行时依赖。
 
 ## 4. 开发者应遵循的规则
-- 在 backend/ 目录下执行 Maven 命令，确保 session.executionRootDirectory 指向聚合根，否则 Checkstyle 找不到配置文件。
-- 新增业务类需遵守 Checkstyle 限制（单文件≤300行、单方法≤50行、参数≤5、嵌套≤3层），并移除 TODO/FIXME 标记后再提交。
-- 集成测试类命名以 *IT.java 结尾，放入对应模块的 src/test/java，由 Failsafe 自动发现。
-- 前端修改后运行 npm run build 或让 CI 的 tsc --noEmit 捕获类型错误；本地联调通过 Vite 代理访问后端 /api。
-- 若需提升覆盖率门槛，在 backend/pom.xml 的 JaCoCo report 执行目标上添加 check 目标并设置阈值。
+- 在 `backend/` 目录下执行 `mvn -B clean verify`，确保 Checkstyle、ArchUnit、单元测试、集成测试与覆盖率全部通过。
+- 新增代码需满足 Checkstyle 规范（位于 `backend/config/checkstyle/checkstyle.xml`），违反将导致 CI 失败。
+- 架构层依赖由 ArchUnit 强制约束（`backend-test/src/test/resources/archunit.properties`），禁止反向依赖。
+- 覆盖率门槛 ≥85%，需在 `coverage` 模块或 CI 中验证，单模块报告位于 `target/site/jacoco/`。
+- 前端开发使用 `npm run dev`，提交前确保 `npm run build` 成功，TypeScript 类型错误会阻断构建。
+- 数据库相关测试必须通过 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 环境变量连接 CI 中的 MySQL 服务。
