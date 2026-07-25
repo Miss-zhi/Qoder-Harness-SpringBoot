@@ -14,7 +14,7 @@ tools: Bash, Read, Write
 ## 核心原则
 - **单一数据源**：所有项目身份只由 `scaffold-agent/vars.ps1` 的【① 项目参数】驱动，脚本零硬编码
 - **物化即复用**：Agent 把模板资产物化到 `$targetDir\.scaffold\`（仅解析 vars 令牌），再由 `run.ps1` 一键编排
-- **机器强制质量层（L2）**：产出物自带 ArchUnit（分层/质量）+ Checkstyle（风格）+ JaCoCo（覆盖率报告）+ CI
+- **机器强制质量层（L2）**：产出物自带 ArchUnit（分层/质量）+ Checkstyle（风格/复杂度/命名）+ JaCoCo（行覆盖率 ≥85% 硬门禁）+ CI
 - **无 BOM**：统一用 `vars.ps1` 的 `Write-Utf8`，根治 PS 5.1 `Out-File` 写 BOM 导致 `javac 非法字符 '\ufeff'`
 - **参数驱动**：所有工程名称、包名、数据库名由用户输入，不做硬编码猜测
 
@@ -141,6 +141,7 @@ mvn test -pl backend-test -am "-Dtest=LayerDependencyTest,CodeQualityTest" "-Dsu
 - 项目名/标题用 `$displayName`（正文）与 `$projectName`（结构图根目录）
 - Java 包名用 `$groupId`；Maven 坐标用 `$groupId:$artifactId`
 - 技术栈表与分层依赖链保持与模板一致（下方骨架）
+- 遵循 AGENTS.md **7 节结构**（项目概述 / 快捷命令 / 项目架构 / 关键约定 / 开发与验证流程 / 质量检查 / 禁止事项），且命令须可直接执行、禁止项须带原因、用“必须”而非“建议”
 - **不得**写入任何模板专属业务（“记忆管理/用户管理”、`component-memory` / `component-user` 等）；新工程初始无业务模块，待 develop-agent 后续添加
 
 内容骨架（填入项目参数后写入）：
@@ -186,6 +187,31 @@ mvn test -pl backend-test -am "-Dtest=LayerDependencyTest,CodeQualityTest" "-Dsu
 
 > 业务组件（component-*）初始为空，由 develop-agent 按需生成。
 
+## 快捷命令
+
+> Windows PowerShell 用 `;` 分隔命令（不支持 `&&`）。
+
+构建：
+```
+cd backend; mvn clean verify                          # 后端全量构建 + 触发 L2 质量门（提交前必跑）
+cd backend; mvn install -D"maven.test.skip=true" -q   # 后端快速编译，跳过测试模块
+cd web; npm install; npm run build                    # 前端依赖安装 + tsc 类型检查 + 生产构建
+```
+
+测试：
+```
+cd backend; mvn test                        # 后端全部测试
+cd backend; mvn -pl business-test -am test  # 仅 Service 层集成测试（IT）
+cd backend; mvn -pl backend-test -am test   # 仅 API 层集成测试 + ArchUnit 架构合规测试
+cd web; npx tsc --noEmit                     # 前端类型检查
+```
+
+运行：
+```
+cd backend; mvn install -D"maven.test.skip=true" -q; cd api; mvn spring-boot:run   # 后端（端口 {$port}）
+cd web; npm run dev                                                                # 前端（端口 {$webPort}）
+```
+
 ## 后端分层架构
 
 采用 Maven 多模块 + 接口/实现分离的组件化架构，严格遵守单向依赖链：
@@ -197,6 +223,56 @@ api (Controller) ──→ business (BizService) ──→ component-*/interface
                                            ↑
                                       framework (基础工具类)
 ```
+
+## 关键约定
+
+本工程特有约束（详见 `.qoder/rules/`，随对话自动生效）：
+
+- **版权头必加**：所有代码文件（`.java`/`.ts`/`.tsx`/`.xml`/`.yml` 等）顶部必须有统一版权注释。
+- **分层单向依赖**：严格遵循 `api → business → domain → framework`，不得跨层或反向依赖。
+- **RESTful 命名**：URL 用小写 + 中划线、统一 `/api/` 前缀；HTTP 方法与增删改查一一对应。
+- **Domain 层**：Entity 继承 `BaseEntity`，分页统一用 `PageQuery`/`PageResult`。
+- **API 层日志**：所有 Controller 入口方法必须打印请求日志。
+- **Early Return**：用卫语句提前返回，if-else 嵌套 ≤ 3 层。
+- **复杂度红线**：文件 ≤300 行、方法 ≤50 行、参数 ≤5 个、嵌套 ≤3 层、圈复杂度 ≤10（Checkstyle 强制）。
+- **前端 4 层架构**：`app / infra / service / ui` 分层，API 调用集中在 `service/`。
+- **MD 文档命名**：AI 生成的 `.md` 统一为 `yyyyMMdd-HHmmss-{name}.md`，时间戳由 PowerShell 获取。
+
+## 开发与验证流程
+
+新增一个业务模块的标准顺序（均有对应 skill 可调用）：
+
+1. **建表**：`create-table` 生成 SQL 到 `Documents/Sql变更/`。
+2. **Domain**：`create-domain` 生成 Entity + Mapper。
+3. **Service**：`create-service` 生成业务服务类。
+4. **API**：`create-api` 生成 RestController。
+5. **前端**：`create-web-page` 生成 CRUD 页面（Service + UI + 路由）。
+6. **集成测试**：`create-service-it-test` / `create-api-it-test` 生成 IT，伴 `setup.sql`/`verify.sql`。
+7. **本地验证**：启动前后端联调，并执行 `cd backend; mvn clean verify` 确保质量门通过。
+8. **提交**：走标准 git 提交流程，变更同走 CR。
+
+## 质量检查（L2 机器强制层，提交前必执行）
+
+在 `backend/` 执行 `mvn clean verify` 触发完整质量门：
+
+- **ArchUnit**：校验单向依赖链、包结构，以及禁止硬编码密钥等代码质量红线。
+- **Checkstyle**：强制文件 ≤300 行、方法 ≤50 行、参数 ≤5 个、嵌套 ≤3 层、圈复杂度 ≤10、NPath 与命名规范。
+- **JaCoCo**：业务代码行覆盖率 ≥85% 硬门禁（`check` 绑定 verify；已排除启动类/实体/表单/异常/分页/Mapper/框架工具等样板代码）。
+- **GitHub Actions**：`.github/workflows/ci.yml` 在 push/PR 时自动执行后端 `mvn clean verify` 与前端 `tsc --noEmit` + `npm run build`。
+
+## 禁止事项
+
+以下为硬约束（均带原因，多数由 L2 质量门在 `mvn verify` 时强制拦截）：
+
+- **禁止跨层/反向依赖**——破坏单向依赖链，ArchUnit `LayerDependencyTest` 会构建失败。
+- **禁止硬编码密码/密钥/Token**——泄露风险，敏感配置必须走环境变量/配置中心，ArchUnit `CodeQualityTest` 强制校验。
+- **禁止字符串拼接 SQL / 用 `${}` 拼接用户输入**——SQL 注入风险，必须用 MyBatis `#{}` 参数化查询。
+- **禁止在日志中输出敏感信息**（密码/Token/身份证/手机号等）——信息泄露风险，需脱敏后再打印。
+- **禁止超出复杂度红线**（文件>300 行、方法>50 行、参数>5 个、嵌套>3 层、圈复杂度>10）——Checkstyle 会构建失败。
+- **禁止业务代码行覆盖率低于 85%**——JaCoCo `check` 会构建失败。
+- **禁止提交缺少版权头的代码文件**——违反统一版权规范。
+- **禁止人工编写/猜测 MD 文档时间戳**——必须用 PowerShell `Get-Date` 获取。
+- **禁止在命令中使用 `&&` 分隔**——Windows PowerShell 不支持，需用 `;`。
 ```
 
 验证：`Test-Path "$targetDir\.qoder\AGENTS.md"` 为真，且文件内无模板项目（Harness/记忆管理/用户管理）残留字样。
@@ -212,3 +288,4 @@ api (Controller) ──→ business (BizService) ──→ component-*/interface
 - 若某步失败，提示用户检查错误信息后重试
 - 禁止修改用户已有的 `.qoder/` 目录内容（step6 仅从 `$sourceQoder` 复制）
 - step6 复制 `.qoder` 后会排除旧 `AGENTS.md`；必须在 Step C 按当前项目参数生成定制 `AGENTS.md`，不得遗漏
+- **禁止在模板源目录（`$sourceQoder` 的父目录）创建任何临时文件**；所有中间脚本只写入 `$targetDir\.scaffold\`，执行完成后若有辅助脚本（如 setup 脚本）必须删除，保证模板目录零污染

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (c) 2020-06-29 Qoder. All rights reserved.
+-->
+<!--
+  覆盖率聚合模块 — 汇总所有 reactor 模块的 JaCoCo 执行数据并执行 85% 硬门禁。
+
+  原理：
+    1. maven-antrun-plugin 从各源码模块的 target/classes 复制已编译 class 文件，
+       供 JaCoCo check 分析“哪些类应被覆盖”。
+    2. jacoco:merge 将 reactor 中所有模块的 jacoco.exec 合并为一份。
+    3. jacoco:check 基于合并后的执行数据 + 复制后的 class 文件执行覆盖率门禁。
+
+  这解决了“生产代码在 business/api，测试在 business-test/backend-test”导致的
+  per-module JaCoCo check 看不到跨模块覆盖的问题。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.scaffold</groupId>
+        <artifactId>scaffold-backend</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    <artifactId>scaffold-coverage</artifactId>
+    <packaging>jar</packaging>
+    <name>脚手架模板 Coverage Aggregate</name>
+    <description>JaCoCo 跨模块覆盖率聚合与硬门禁（≥85% 行覆盖率）</description>
+
+    <!-- 依赖所有源码模块（不含测试模块）：用于解包 class 文件供 check 分析 -->
+    <dependencies>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>scaffold-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>scaffold-business</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>scaffold-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.scaffold</groupId>
+            <artifactId>scaffold-framework</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 跳过编译和打包（本模块无源码） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <skipMain>true</skipMain>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <skipIfEmpty>true</skipIfEmpty>
+                </configuration>
+            </plugin>
+
+            <!-- 从各源码模块的 target/classes 复制已编译的 class 文件，
+                 直接读取编译产物而非 JAR（避免 Spring Boot fat JAR 重复类问题） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-classes</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <copy todir="${project.build.outputDirectory}" overwrite="false">
+                                    <fileset dir="${project.basedir}/../api/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../business/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../domain/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../framework/target/classes" erroronmissingdir="false"/>
+                                </copy>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- JaCoCo：合并 + 聚合报告 + 硬门禁 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*Application.*</exclude>
+                        <exclude>**/entity/**</exclude>
+                        <exclude>**/form/**</exclude>
+                        <exclude>**/common/**</exclude>
+                        <exclude>**/mapper/**</exclude>
+                        <exclude>**/extra/**</exclude>
+                        <exclude>com/scaffold/framework/**</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <!-- 合并所有 reactor 模块的 jacoco.exec -->
+                    <execution>
+                        <id>merge-all</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>merge</goal>
+                        </goals>
+                        <configuration>
+                            <fileSets>
+                                <fileSet>
+                                    <directory>${project.basedir}/..</directory>
+                                    <includes>
+                                        <include>*/target/jacoco.exec</include>
+                                    </includes>
+                                </fileSet>
+                            </fileSets>
+                            <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+                        </configuration>
+                    </execution>
+                    <!-- 基于合并数据生成聚合报告（HTML 可视化） -->
+                    <execution>
+                        <id>merged-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                        </configuration>
+                    </execution>
+                    <!-- 硬门禁：业务代码行覆盖率 ≥ 85%，不达标构建失败 -->
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                            <haltOnFailure>true</haltOnFailure>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.85</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 跳过 Checkstyle（本模块无源码，无需风格检查） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

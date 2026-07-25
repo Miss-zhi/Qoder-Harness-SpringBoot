@@ -1,7 +1,7 @@
-# Copyright (c) 2026-07-21 Qoder. All rights reserved.
+# Copyright (c) 2020-06-29 Qoder. All rights reserved.
 # Harness Engineering — CI 质量门
 #
-# backend-quality：Checkstyle + ArchUnit + JaCoCo（报告模式）
+# backend-quality：Checkstyle + ArchUnit + JaCoCo + 集成测试（MySQL service）
 # frontend-check ：TypeScript 类型检查 + 构建
 #
 # 放置位置：.github/workflows/ci.yml
@@ -17,9 +17,26 @@ on:
 jobs:
   backend-quality:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_password
+          MYSQL_DATABASE: scaffold_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     defaults:
       run:
         working-directory: backend
+    env:
+      DB_URL: jdbc:mysql://localhost:3306/scaffold_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ci_password
     steps:
       - uses: actions/checkout@v4
 
@@ -30,8 +47,8 @@ jobs:
           java-version: "17"
           cache: maven
 
-      # 一条命令跑全部检查：compile -> test（含 ArchUnit 分层/质量测试）
-      # -> checkstyle（绑定 verify）-> jacoco 覆盖率报告
+      # 一条命令跑全部检查：compile -> test（含 ArchUnit 分层/质量测试 + 集成测试）
+      # -> checkstyle（绑定 verify）-> jacoco 覆盖率聚合检查
       - name: Build & Verify
         run: mvn -B clean verify
 

@@ -34,7 +34,7 @@ $ci = @'
 __CR__
 # Harness Engineering — CI 质量门
 #
-# backend-quality：Checkstyle + ArchUnit + JaCoCo（报告模式）
+# backend-quality：Checkstyle + ArchUnit + JaCoCo（报告 + 行覆盖率 ≥85% 硬门禁）+ 集成测试（MySQL service）
 # frontend-check ：TypeScript 类型检查 + 构建
 #
 # 放置位置：.github/workflows/ci.yml
@@ -50,9 +50,26 @@ on:
 jobs:
   backend-quality:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_password
+          MYSQL_DATABASE: __DB__
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     defaults:
       run:
         working-directory: backend
+    env:
+      DB_URL: jdbc:mysql://localhost:3306/__DB__?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ci_password
     steps:
       - uses: actions/checkout@v4
 
@@ -63,8 +80,8 @@ jobs:
           java-version: "17"
           cache: maven
 
-      # 一条命令跑全部检查：compile -> test（含 ArchUnit 分层/质量测试）
-      # -> checkstyle（绑定 verify）-> jacoco 覆盖率报告
+      # 一条命令跑全部检查：compile -> test（含 ArchUnit 分层/质量测试 + 集成测试）
+      # -> checkstyle（绑定 verify）-> jacoco 覆盖率聚合检查
       - name: Build & Verify
         run: mvn -B clean verify
 
@@ -96,9 +113,9 @@ jobs:
       - name: Frontend Build
         run: npm run build
 '@
-$ci = $ci.Replace('__CR__', $copyrightHash)
+$ci = $ci.Replace('__CR__', $copyrightHash).Replace('__DB__', $dbName)
 Write-Utf8 -Path "$targetDir\.github\workflows\ci.yml" -Content $ci
-Write-Host "  ✓ .github/workflows/ci.yml"
+Write-Host "  ✓ .github/workflows/ci.yml（含 MySQL service + DB env）"
 
 # ====== 创建数据库 ======
 Write-Host ""
@@ -114,6 +131,20 @@ try {
     Write-Host "  mysql -u root -p -e `"CREATE DATABASE IF NOT EXISTS $db DEFAULT CHARSET utf8mb4;`""
 }
 
+# ====== 复制开发指南 ======
+$guideSrc = Join-Path (Split-Path $sourceQoder -Parent) 'Harness-Engineering-开发指南.md'
+if (Test-Path $guideSrc) {
+    $guideContent = Get-Content $guideSrc -Raw -Encoding UTF8
+    # 替换指南中的基线包名引用
+    $guideContent = $guideContent -replace 'com\.scaffold', $groupId
+    $guideContent = $guideContent -replace 'com/scaffold', ($groupId -replace '\\.', '/')
+    $guideContent = $guideContent -replace 'scaffold-', ($a + '-')
+    Write-Utf8 -Path "$targetDir\Harness-Engineering-开发指南.md" -Content $guideContent
+    Write-Host "  ✓ Harness-Engineering-开发指南.md"
+} else {
+    Write-Host "  ⚠ 开发指南不存在: $guideSrc"
+}
+
 # ====== 复制 .qoder 资产 ======
 $targetQoder = "$targetDir\.qoder"
 Write-Host ""
@@ -126,6 +157,18 @@ if (Test-Path $sourceQoder) {
     if (Test-Path $oldAgents) {
         Remove-Item -Force $oldAgents
         Write-Host "  ✓ 已排除旧 AGENTS.md（待按当前项目生成定制版本）"
+    }
+    # 替换 .mdc 规则文件中的基线包名（com.harness → 当前项目 groupId）
+    $mdcFiles = Get-ChildItem -Recurse -Path "$targetQoder\rules" -Filter "*.mdc" -ErrorAction SilentlyContinue
+    if ($mdcFiles) {
+        $slashPkg = $groupId -replace '\\.', '/'
+        foreach ($f in $mdcFiles) {
+            $text = Get-Content $f.FullName -Raw -Encoding UTF8
+            $text = $text -replace 'com\\.harness', $groupId
+            $text = $text -replace 'com/harness', $slashPkg
+            [System.IO.File]::WriteAllText($f.FullName, $text, [System.Text.UTF8Encoding]::new($false))
+        }
+        Write-Host "  ✓ .mdc 规则文件包名已替换为 $groupId"
     }
     Write-Host "  ✓ .qoder 目录已复制（含 rules / agents / skills / commands）"
 } else {

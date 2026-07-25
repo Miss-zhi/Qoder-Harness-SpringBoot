@@ -40,6 +40,7 @@ __CR__
         <module>domain</module>
         <module>business-test</module>
         <module>backend-test</module>
+        <module>coverage</module>
     </modules>
     <properties>
         <java.version>17</java.version>
@@ -121,8 +122,8 @@ __CR__
                     </execution>
                 </executions>
             </plugin>
-            <!-- JaCoCo：测试覆盖率。脚手架阶段仅生成报告、不设门禁；
-                 业务铺开后可加 check 目标（LINE >= 0.80）升级为硬门禁。 -->
+            <!-- JaCoCo：各模块 prepare-agent 采集覆盖率，report 生成单模块报告；
+                 硬门禁（check ≥ 85%）集中在 coverage 聚合模块执行，解决跨模块测试覆盖归属问题。 -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -299,6 +300,194 @@ $content = $content.Replace('__CR__',$cr).Replace('__GROUP__',$g).Replace('__ART
 Write-Utf8 -Path "$targetDir\backend\backend-test\pom.xml" -Content $content
 Write-Host "  ✓ backend/backend-test/pom.xml（含 ArchUnit）"
 
+# ====== coverage/pom.xml（JaCoCo 跨模块覆盖率聚合 + 85% 硬门禁）======
+$content = @'
+<?xml version="1.0" encoding="UTF-8"?>
+__CR__
+<!--
+  覆盖率聚合模块 — 汇总所有 reactor 模块的 JaCoCo 执行数据并执行 85% 硬门禁。
+
+  原理：
+    1. maven-antrun-plugin 从各源码模块的 target/classes 复制已编译 class 文件，
+       供 JaCoCo check 分析"哪些类应被覆盖"。
+    2. jacoco:merge 将 reactor 中所有模块的 jacoco.exec 合并为一份。
+    3. jacoco:check 基于合并后的执行数据 + 复制后的 class 文件执行覆盖率门禁。
+
+  这解决了"生产代码在 business/api，测试在 business-test/backend-test"导致的
+  per-module JaCoCo check 看不到跨模块覆盖的问题。
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>__GROUP__</groupId>
+        <artifactId>__ARTIFACT__-backend</artifactId>
+        <version>1.0.0</version>
+    </parent>
+    <artifactId>__ARTIFACT__-coverage</artifactId>
+    <packaging>jar</packaging>
+    <name>__DISPLAY__ Coverage Aggregate</name>
+    <description>JaCoCo 跨模块覆盖率聚合与硬门禁（≥85% 行覆盖率）</description>
+
+    <!-- 依赖所有源码模块（不含测试模块）：用于解包 class 文件供 check 分析 -->
+    <dependencies>
+        <dependency>
+            <groupId>__GROUP__</groupId>
+            <artifactId>__ARTIFACT__-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>__GROUP__</groupId>
+            <artifactId>__ARTIFACT__-business</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>__GROUP__</groupId>
+            <artifactId>__ARTIFACT__-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>__GROUP__</groupId>
+            <artifactId>__ARTIFACT__-framework</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 跳过编译和打包（本模块无源码） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <skipMain>true</skipMain>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <skipIfEmpty>true</skipIfEmpty>
+                </configuration>
+            </plugin>
+
+            <!-- 从各源码模块的 target/classes 复制已编译的 class 文件 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-classes</id>
+                        <phase>generate-resources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <copy todir="${project.build.outputDirectory}" overwrite="false">
+                                    <fileset dir="${project.basedir}/../api/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../business/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../domain/target/classes" erroronmissingdir="false"/>
+                                    <fileset dir="${project.basedir}/../framework/target/classes" erroronmissingdir="false"/>
+                                </copy>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- JaCoCo：合并 + 聚合报告 + 硬门禁 -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/*Application.*</exclude>
+                        <exclude>**/entity/**</exclude>
+                        <exclude>**/form/**</exclude>
+                        <exclude>**/common/**</exclude>
+                        <exclude>**/mapper/**</exclude>
+                        <exclude>**/extra/**</exclude>
+                        <exclude>__GROUP_SLASH__/framework/**</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <!-- 合并所有 reactor 模块的 jacoco.exec -->
+                    <execution>
+                        <id>merge-all</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>merge</goal>
+                        </goals>
+                        <configuration>
+                            <fileSets>
+                                <fileSet>
+                                    <directory>${project.basedir}/..</directory>
+                                    <includes>
+                                        <include>*/target/jacoco.exec</include>
+                                    </includes>
+                                </fileSet>
+                            </fileSets>
+                            <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+                        </configuration>
+                    </execution>
+                    <!-- 基于合并数据生成聚合报告（HTML 可视化） -->
+                    <execution>
+                        <id>merged-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                        </configuration>
+                    </execution>
+                    <!-- 硬门禁：业务代码行覆盖率 ≥ 85%，不达标构建失败 -->
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                            <haltOnFailure>true</haltOnFailure>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.85</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- 跳过 Checkstyle（本模块无源码，无需风格检查） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+'@
+$groupSlash = $g -replace '\.', '/'
+$content = $content.Replace('__CR__',$cr).Replace('__GROUP__',$g).Replace('__ARTIFACT__',$a).Replace('__DISPLAY__',$d).Replace('__GROUP_SLASH__',$groupSlash)
+New-Item -ItemType Directory -Path "$targetDir\backend\coverage" -Force | Out-Null
+Write-Utf8 -Path "$targetDir\backend\coverage\pom.xml" -Content $content
+Write-Host "  ✓ backend/coverage/pom.xml（JaCoCo 聚合 + 85% 硬门禁）"
+
 # ====== api application.yml ======
 $content = @"
 $copyrightHash
@@ -398,6 +587,57 @@ $content = @'
             <property name="max" value="3"/>
             <message key="nested.if.depth"
                 value="❌ if 嵌套超过 3 层（当前 {0,number,integer} 层）。 ✅ FIX: 使用早返回（guard clause）减少嵌套。 📖 See: .qoder/rules/java-early-return.mdc"/>
+        </module>
+
+        <!-- 圈复杂度不超过 10 -->
+        <module name="CyclomaticComplexity">
+            <property name="max" value="10"/>
+            <message key="cyclomaticComplexity"
+                value="❌ 方法圈复杂度超过 10（当前 {0,number,integer}）。 ✅ FIX: 将复杂条件/分支拆分为独立私有方法。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- NPath 复杂度（分支路径组合数）上限 -->
+        <module name="NPathComplexity">
+            <property name="max" value="200"/>
+            <message key="npathComplexity"
+                value="❌ 方法 NPath 复杂度过高（当前 {0,number,integer}）。 ✅ FIX: 减少嵌套与分支组合，提取子方法。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- 命名规范：包名全小写点分 -->
+        <module name="PackageName">
+            <message key="name.invalidPattern"
+                value="❌ 包名不符合规范。 ✅ FIX: 全小写 + 点分隔。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：类/接口 UpperCamelCase -->
+        <module name="TypeName">
+            <message key="name.invalidPattern"
+                value="❌ 类/接口名不符合规范。 ✅ FIX: 使用 UpperCamelCase（如 OrderService）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：方法 lowerCamelCase -->
+        <module name="MethodName">
+            <message key="name.invalidPattern"
+                value="❌ 方法名不符合规范。 ✅ FIX: 使用 lowerCamelCase（如 createOrder）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：成员变量 lowerCamelCase -->
+        <module name="MemberName">
+            <message key="name.invalidPattern"
+                value="❌ 成员变量名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：参数 lowerCamelCase -->
+        <module name="ParameterName">
+            <message key="name.invalidPattern"
+                value="❌ 参数名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：局部变量 lowerCamelCase -->
+        <module name="LocalVariableName">
+            <message key="name.invalidPattern"
+                value="❌ 局部变量名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：常量 UPPER_SNAKE_CASE（放行 logger 惯用名 log） -->
+        <module name="ConstantName">
+            <property name="format" value="^(log|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"/>
+            <message key="name.invalidPattern"
+                value="❌ 常量名不符合规范。 ✅ FIX: 使用 UPPER_SNAKE_CASE（如 MAX_RETRY）。 📖 See: .qoder/rules/java-naming.mdc"/>
         </module>
 
         <!-- 禁止未使用的 import -->

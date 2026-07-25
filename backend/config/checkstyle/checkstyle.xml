@@ -69,11 +69,72 @@
                 value="❌ 方法参数超过 5 个（当前 {0,number,integer} 个）。 ✅ FIX: 将参数封装为对象（Form/Query）。 📖 See: .qoder/rules/java-service-layer.mdc"/>
         </module>
 
-        <!-- 嵌套不超过 3 层 -->
+        <!-- 嵌套不超过 3 层（if / for / try 全覆盖） -->
         <module name="NestedIfDepth">
             <property name="max" value="3"/>
             <message key="nested.if.depth"
                 value="❌ if 嵌套超过 3 层（当前 {0,number,integer} 层）。 ✅ FIX: 使用早返回（guard clause）减少嵌套。 📖 See: .qoder/rules/java-early-return.mdc"/>
+        </module>
+        <module name="NestedForDepth">
+            <property name="max" value="3"/>
+            <message key="nested.for.depth"
+                value="❌ for 嵌套超过 3 层（当前 {0,number,integer} 层）。 ✅ FIX: 提取内层循环为独立方法。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+        <module name="NestedTryDepth">
+            <property name="max" value="3"/>
+            <message key="nested.try.depth"
+                value="❌ try 嵌套超过 3 层（当前 {0,number,integer} 层）。 ✅ FIX: 提取内层 try 为独立方法或合并异常处理。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- 圈复杂度不超过 10 -->
+        <module name="CyclomaticComplexity">
+            <property name="max" value="10"/>
+            <message key="cyclomaticComplexity"
+                value="❌ 方法圈复杂度超过 10（当前 {0,number,integer}）。 ✅ FIX: 将复杂条件/分支拆分为独立私有方法。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- NPath 复杂度（分支路径组合数）上限 -->
+        <module name="NPathComplexity">
+            <property name="max" value="200"/>
+            <message key="npathComplexity"
+                value="❌ 方法 NPath 复杂度过高（当前 {0,number,integer}）。 ✅ FIX: 减少嵌套与分支组合，提取子方法。 📖 See: .qoder/rules/code-complexity.mdc"/>
+        </module>
+
+        <!-- 命名规范：包名全小写点分 -->
+        <module name="PackageName">
+            <message key="name.invalidPattern"
+                value="❌ 包名不符合规范。 ✅ FIX: 全小写 + 点分隔（如 com.scaffold.xxx）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：类/接口 UpperCamelCase -->
+        <module name="TypeName">
+            <message key="name.invalidPattern"
+                value="❌ 类/接口名不符合规范。 ✅ FIX: 使用 UpperCamelCase（如 OrderService）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：方法 lowerCamelCase -->
+        <module name="MethodName">
+            <message key="name.invalidPattern"
+                value="❌ 方法名不符合规范。 ✅ FIX: 使用 lowerCamelCase（如 createOrder）。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：成员变量 lowerCamelCase -->
+        <module name="MemberName">
+            <message key="name.invalidPattern"
+                value="❌ 成员变量名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：参数 lowerCamelCase -->
+        <module name="ParameterName">
+            <message key="name.invalidPattern"
+                value="❌ 参数名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：局部变量 lowerCamelCase -->
+        <module name="LocalVariableName">
+            <message key="name.invalidPattern"
+                value="❌ 局部变量名不符合规范。 ✅ FIX: 使用 lowerCamelCase。 📖 See: .qoder/rules/java-naming.mdc"/>
+        </module>
+        <!-- 命名规范：常量 UPPER_SNAKE_CASE（放行 logger 惯用名 log） -->
+        <module name="ConstantName">
+            <property name="format" value="^(log|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"/>
+            <message key="name.invalidPattern"
+                value="❌ 常量名不符合规范。 ✅ FIX: 使用 UPPER_SNAKE_CASE（如 MAX_RETRY）。 📖 See: .qoder/rules/java-naming.mdc"/>
         </module>
 
         <!-- 禁止未使用的 import -->

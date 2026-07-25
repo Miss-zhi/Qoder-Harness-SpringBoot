@@ -25,6 +25,7 @@
         <module>domain</module>
         <module>business-test</module>
         <module>backend-test</module>
+        <module>coverage</module>
     </modules>
     <properties>
         <java.version>17</java.version>
@@ -106,8 +107,8 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- JaCoCo：测试覆盖率。脚手架阶段仅生成报告、不设门禁；
-                 业务铺开后可加 check 目标（LINE >= 0.80）升级为硬门禁。 -->
+            <!-- JaCoCo：各模块 prepare-agent 采集覆盖率，report 生成单模块报告；
+                 硬门禁（check ≥ 85%）集中在 coverage 聚合模块执行，解决跨模块测试覆盖归属问题。 -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
